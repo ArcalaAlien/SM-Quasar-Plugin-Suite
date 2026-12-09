@@ -371,7 +371,7 @@ native void QSR_GetNameFromTable(const QSRDBTable table, char[] tableName, int m
  *
  *  @param subserver            What subserver tables the server is currently using. ????
  */
-forward void QSR_OnDatabaseConnected(const char[] subserver);
+forward void QSR_OnDatabaseConnected();
 
 /**
  *  Fires once the database version is retrieved.

@@ -14,8 +14,8 @@
 QSRStatInfo       gST_scores[MAXPLAYERS + 1];
 QSRChatFormat     gST_chatFormatting;
 QSRGeneralSounds  gST_sounds;
-Database          gH_db = null
 File              gH_logFile = null;
+bool              gB_dbConnected = false;
 char              gS_subdomain[32];
 
 // Forwards
@@ -125,9 +125,9 @@ void OnConVarChanged(ConVar convar, const char[] oldValue, const char[] newValue
 
 }
 
-public void QSR_OnDatabaseConnected(Database& db)
+public void QSR_OnDatabaseConnected()
 {
-    gH_db = db;
+    gB_dbConnected = true;
 }
 
 public void QSR_OnLogFileMade(File& file)

@@ -16,7 +16,6 @@ DBStatementX gH_DBS_getPlayerTags = null;
 DBStatementX gH_DBS_getPlayerUpgrades = null;
 DBStatementX gH_DBS_getPlayerInventory = null;
 
-Database gH_db = null;
 Handle gH_logFile = null;
 bool gB_dbConnected = false;
 
@@ -48,9 +47,8 @@ public void OnPluginEnd()
 }
 
 // Forwards
-public void QSR_OnDatabaseConnected(Database& db)
+public void QSR_OnDatabaseConnected()
 {
-    gH_db = db;
     gB_dbConnected = true;
 
     char s_error[256];

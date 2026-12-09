@@ -161,7 +161,7 @@ public void OnClientDisconnect_Post(int client)
         gI_ignoreArray[client][i] = IGNORE_FLAGS_NONE;
 }
 
-public void QSR_OnDatabaseConnected(Database& db)
+public void QSR_OnDatabaseConnected()
 {
     gH_db = db;
 }

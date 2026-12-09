@@ -122,7 +122,7 @@ public void OnClientDisconnect_Post(int client)
     gST_players[client].Reset();
 }
 
-public void QSR_OnDatabaseConnected(const char[] subserver)
+public void QSR_OnDatabaseConnected()
 {
     gB_dbConnected = true;
 }

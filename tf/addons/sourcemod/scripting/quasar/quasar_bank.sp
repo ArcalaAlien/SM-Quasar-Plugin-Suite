@@ -15,8 +15,8 @@ QSRGeneralSounds gST_sounds;
 QSRBankOptions   gST_bankOptions;
 QSRCreditPickup  gST_pickup[MAXPLAYERS + 1];
 QSRDonateInfo    gST_donateInfo[MAXPLAYERS + 1];
-Database         gH_db      = null;
 File             gH_logFile = null;
+bool             gB_dbConnected = false;
 
 // Convars
 ConVar gH_CVR_walletName = null;
@@ -147,9 +147,9 @@ public void OnClientDisconnect_Post(int client)
     gST_donateInfo[client].Reset();
 }
 
-public void QSR_OnDatabaseConnected(Database& db)
+public void QSR_OnDatabaseConnected()
 {
-    gH_db = db;
+    gB_dbConnected = true;
 }
 
 public void QSR_OnLogFileMade(File& file)
