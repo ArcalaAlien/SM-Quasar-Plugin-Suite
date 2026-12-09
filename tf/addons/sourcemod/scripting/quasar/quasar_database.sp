@@ -111,6 +111,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
     RegPluginLibrary("quasar_database");
     CreateNative("QSR_IsDatabaseConnected",         Native_QSRIsDatabaseConnected);
     CreateNative("QSR_RefreshDatabase",             Native_QSRRefreshDatabase);
+    CreateNative("QSR_EscapeString",                Native_QSREscapeString);
     CreateNative("QSR_LogQuery",                    Native_QSRLogQuery);
     CreateNative("QSR_SilentLogQuery",              Native_QSRSilentLogQuery);
     CreateNative("QSR_AutoOpenTransaction",         Native_QSRAutoOpenTransaction);
@@ -133,7 +134,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 
 public void OnPluginStart()
 {
-    AutoExecConfig_SetFile("plugins.quasar_database");
+    AutoExecConfig_SetFile("plugin.quasar_database");
 
     gH_CVR_dbConfig             = AutoExecConfig_CreateConVar("sm_quasar_db_profile",           "quasar",           "The default database configuration to use for Quasar", FCVAR_PROTECTED);
     gH_CVR_subserver            = AutoExecConfig_CreateConVar("sm_quasar_subserver",            "srv0",             "Controls what server subserver the system is running on. [koth1].server.tf The boxed area is a subserver. Used to get and set player statistics across different servers.", FCVAR_NONE);
@@ -162,7 +163,7 @@ public void OnPluginEnd()
     gH_CVR_maxTransactions.Close();
     gH_FWD_dbConnected.Close();
     gH_FWD_dbVersionRetrieved.Close();
-    
+
     for (int i; i < gH_transactionArray.Length; i++) {
         Transaction h_temp = gH_transactionArray.Get(i);
         h_temp.Close();
@@ -200,7 +201,7 @@ public void QSR_OnDBVersionRetrieved(const char[] dbVersion)
     switch (Internal_IsDatabaseUpToDate()) {
         case DBVer_FirstTime:
             Internal_StartDBSetup();
-        case DBVer_UpdateRequired: 
+        case DBVer_UpdateRequired:
             Internal_StartDBUpdate();
         default:
             QSR_LogMessage(
@@ -222,16 +223,48 @@ void Native_QSRRefreshDatabase(Handle plugin, int numParams)
     RefreshDatabaseConnection();
 }
 
+void Native_QSREscapeString(Handle plugin, int numParams) {
+    int strLen,
+        bufferSize = GetNativeCell(3);
+    GetNativeStringLength(1, strLen);
+
+    char[] s_string = new char[strLen + 1],
+           s_escapedString = new char[bufferSize];
+    GetNativeString(1,
+                    s_string,
+                    strLen);
+
+    QSR_LogMessage(MODULE_NAME,
+                   "Escaping string: %s",
+                   s_string);
+
+    gH_db.Escape(s_string,
+                 s_escapedString,
+                 bufferSize);
+
+    QSR_LogMessage(MODULE_NAME,
+                   "Escaped string: %s",
+                   s_escapedString);
+
+    SetNativeString(2,
+                    s_escapedString,
+                    bufferSize);
+}
+
 void Native_QSRLogQuery(Handle plugin, int numParams)
 {
-    char s_queryFormatted[(MAX_QUERY_LENGTH * 2) + 1],
-         s_moduleName[64];
+    int i_queryLength = 0;
+    GetNativeStringLength(6, i_queryLength);
+    char s_moduleName[64];
+    char[] s_queryFormatted = new char[i_queryLength+1];
+    char[] s_queryEscaped = new char[(i_queryLength*2)+1];
+
     any data;
     DBPriority e_dbPrio;
     Function h_callback;
 
-    GetNativeString(1, 
-                    s_moduleName, 
+    GetNativeString(1,
+                    s_moduleName,
                     sizeof(s_moduleName));
 
     int currentTime = GetTime();
@@ -245,11 +278,14 @@ void Native_QSRLogQuery(Handle plugin, int numParams)
     FormatNativeString(0,
                        5,
                        6,
-                       sizeof(s_queryFormatted),
+                       i_queryLength,
                        .out_string=s_queryFormatted);
+    gH_db.Escape(s_queryFormatted,
+                 s_queryEscaped,
+                 i_queryLength);
     QSR_LogMessage(MODULE_NAME,
                    "QUERY:\n%s",
-                   s_queryFormatted);
+                   s_queryEscaped);
 
     PrivateForward h_sqlCallbackFwd = new PrivateForward(ET_Ignore, Param_Cell, Param_Cell, Param_String, Param_Cell);
     h_sqlCallbackFwd.AddFunction(plugin, h_callback);
@@ -259,7 +295,7 @@ void Native_QSRLogQuery(Handle plugin, int numParams)
     h_queryData.WriteCell(h_sqlCallbackFwd);
 
     gH_db.Query(SQLCB_ExternalQueryReceived,
-                s_queryFormatted,
+                s_queryEscaped,
                 h_queryData,
                 e_dbPrio);
 }
@@ -272,8 +308,8 @@ void Native_QSRSilentLogQuery(Handle plugin, int numParams)
     DBPriority e_dbPrio;
     Function h_callback;
 
-    GetNativeString(1, 
-                    s_moduleName, 
+    GetNativeString(1,
+                    s_moduleName,
                     sizeof(s_moduleName));
 
     int currentTime = GetTime();
@@ -301,8 +337,8 @@ void Native_QSRSilentLogQuery(Handle plugin, int numParams)
     h_queryData.WriteCell(_data);
     h_queryData.WriteCell(h_sqlCallbackFwd);
 
-    gH_db.Query(SQLCB_ExternalQueryReceived, 
-                s_queryFormatted, 
+    gH_db.Query(SQLCB_ExternalQueryReceived,
+                s_queryFormatted,
                 h_queryData,
                 e_dbPrio);
 }
@@ -317,7 +353,7 @@ int Native_QSRAutoOpenTransaction(Handle plugin, int numParams)
 
     int i_transactionId;
     for (i_transactionId = 0;
-         i_transactionId < gI_maxTransactions; 
+         i_transactionId < gI_maxTransactions;
          i_transactionId++)
         if (QSR_IsTransactionIdAvailable(i_transactionId)) {
             gH_transactionArray.Set(i_transactionId, new Transaction());
@@ -429,7 +465,7 @@ any Native_QSRClearTransactionId(Handle plugin, int numParams) {
                        i_transactionId);
         return false;
     }
-    
+
     Transaction h_transaction = gH_transactionArray.Get(i_transactionId);
     if (h_transaction == null) {
         QSR_LogMessage(MODULE_NAME,
@@ -452,7 +488,7 @@ void Native_QSRResetTransactionArray(Handle plugin, int numParams) {
         gH_transactionArray = new ArrayList(.startsize=gI_maxTransactions);
         for (int i; i < gI_maxTransactions; i++)
             gH_transactionArray.Set(i, INVALID_TRANSACTION);
-        
+
         // We should be good!
         gB_allowNewTransactions = true;
         QSR_LogMessage(MODULE_NAME,
@@ -592,7 +628,7 @@ void Native_QSRGetNameFromTable(Handle plugin, int numParams)
     QSRDBTable e_table = GetNativeCell(1);
     if (e_table < DBTable_Version ||
         e_table >= NUM_DBTABLES) {
-        
+
         SetNativeString(2,
                         "NULL_TABLE",
                         GetNativeCell(3));
@@ -600,7 +636,7 @@ void Native_QSRGetNameFromTable(Handle plugin, int numParams)
     }
 
     SetNativeString(2,
-                    gS_tableNames[view_as<int>(e_table)], 
+                    gS_tableNames[view_as<int>(e_table)],
                     GetNativeCell(3));
 }
 
@@ -610,7 +646,7 @@ void Native_QSRGetNameFromTable(Handle plugin, int numParams)
 void Internal_StartDBSetup() {
     QSR_LogMessage(MODULE_NAME,
                    "DATABASE NOT DETECTED. BUILDING DATABASE");
-    
+
     gE_currentSetupStep = DBStep_SetupInit;
     Internal_DropAllTables(SQLTxn_Setup_OnTablesErased);
 }
@@ -644,7 +680,7 @@ void Internal_StartDBUpdate() {
 void Internal_DeleteAllRows() {
     gH_DBTransaction = new Transaction();
     char s_query[512];
-    for (int i = view_as<int>(NUM_DBTABLES)-1; 
+    for (int i = view_as<int>(NUM_DBTABLES)-1;
          i >= view_as<int>(DBTable_Version);
          i--) {
 
@@ -680,14 +716,14 @@ void Internal_DeleteAllRows() {
     Internal_SendDBTransaction(
         SQLTxn_OnTablesCleared,
         SQLTxn_SetupQueryFailed,
-        _, 
+        _,
         DBPrio_High);
 }
 
 void Internal_DropAllTables(SQLTxnSuccess success) {
     gH_DBTransaction = new Transaction();
     char s_query[512];
-    for (int i = view_as<int>(NUM_DBTABLES)-1; 
+    for (int i = view_as<int>(NUM_DBTABLES)-1;
          i >= view_as<int>(DBTable_Version);
          i--) {
 
@@ -713,7 +749,7 @@ void Internal_DropAllTables(SQLTxnSuccess success) {
                 gS_subserver,
                 false);
         }
-        
+
         QSR_LogMessage(
             MODULE_NAME,
             "%s",
@@ -724,11 +760,11 @@ void Internal_DropAllTables(SQLTxnSuccess success) {
         gH_DBTransaction.AddQuery(s_query, h_dataPack);
     }
 
-    
+
     Internal_SendDBTransaction(
         success,
         SQLTxn_SetupQueryFailed,
-        _, 
+        _,
         DBPrio_High);
 }
 
@@ -740,17 +776,17 @@ bool Internal_GetTableName(QSRDBTable e_table, char[] s_tableName, int maxlength
         return false;
 
     char s_temp[64];
-    strcopy(s_temp, 
-            sizeof(s_temp), 
+    strcopy(s_temp,
+            sizeof(s_temp),
             gS_tableNames[view_as<int>(e_table)]);
-    ReplaceString(s_temp, 
+    ReplaceString(s_temp,
                   sizeof(s_temp),
-                  "PLREPLACE", 
-                  gS_subserver, 
+                  "PLREPLACE",
+                  gS_subserver,
                   false);
     strcopy(
-        s_tableName, 
-        maxlength, 
+        s_tableName,
+        maxlength,
         s_temp);
     return true;
 }
@@ -809,7 +845,7 @@ void Internal_Setup_DirectoryToTransaction(const char[] directory, int transacti
     char s_finalPath[256];
     DirectoryListing h_dir = OpenDirectory(directory);
     FileType h_currentFileType = FileType_Unknown;
-    
+
     if (h_dir == null) {
         QSR_LogMessage(
             MODULE_NAME,
@@ -827,7 +863,7 @@ void Internal_Setup_DirectoryToTransaction(const char[] directory, int transacti
             sizeof(s_tempPath),
             h_currentFileType)) {
 
-        if (StrEqual(s_tempPath, ".") || 
+        if (StrEqual(s_tempPath, ".") ||
             StrEqual(s_tempPath, "..") ||
             StrEqual(s_tempPath, "disabled", false))
             continue;
@@ -840,9 +876,9 @@ void Internal_Setup_DirectoryToTransaction(const char[] directory, int transacti
             s_tempPath);
         switch (h_currentFileType) {
             case FileType_Directory: {
-                QSR_SilentLog(MODULE_NAME, "Step %d: Checking directory: %s (looking for '%s')", 
+                QSR_SilentLog(MODULE_NAME, "Step %d: Checking directory: %s (looking for '%s')",
                               gE_currentSetupStep, s_tempPath, gS_stepNumbers[view_as<int>(gE_currentSetupStep)]);
-                if (StrContains(s_tempPath, 
+                if (StrContains(s_tempPath,
                                 gS_stepNumbers[view_as<int>(gE_currentSetupStep)]) == -1)
                     continue;
 
@@ -856,22 +892,22 @@ void Internal_Setup_DirectoryToTransaction(const char[] directory, int transacti
                     QSR_SilentLog(MODULE_NAME, "Step %d: Skipping file %s (dir: %s)", gE_currentSetupStep, s_tempPath, directory);
                     continue;
                 }
-                
+
                 // each sql file is its own step.
-                if (StrEqual(s_tempPath, "01_version_table.sql", false) && 
+                if (StrEqual(s_tempPath, "01_version_table.sql", false) &&
                     gE_currentSetupStep != DBStep_CreateVersionTable) {
                     continue;
                 }
-                else if (StrEqual(s_tempPath, "06_tf_loadouts.sql", false) && 
+                else if (StrEqual(s_tempPath, "06_tf_loadouts.sql", false) &&
                     gE_currentSetupStep != DBStep_CreateTFLoadoutTable) {
                     continue;
                 }
-                else if (StrEqual(s_tempPath, "07_taunt_loadouts.sql", false) && 
+                else if (StrEqual(s_tempPath, "07_taunt_loadouts.sql", false) &&
                     gE_currentSetupStep != DBStep_CreateTauntLoadoutTable) {
                     continue;
                 }
                 QSR_SilentLog(MODULE_NAME, "Step %d: Adding SQL file: %s", gE_currentSetupStep, s_finalPath);
-                
+
                 if (gE_currentSetupStep < DBStep_FillMainWithDefaults)
                     Internal_AddSQLFileToTrans(s_finalPath, transactionId);
                 else
@@ -889,7 +925,7 @@ void Internal_Update_DirectoryToTransaction(const char[] directory, int transact
     char s_finalPath[256];
     DirectoryListing h_dir = OpenDirectory(directory);
     FileType h_currentFileType = FileType_Unknown;
-    
+
     if (h_dir == null) {
         QSR_LogMessage(
             MODULE_NAME,
@@ -907,7 +943,7 @@ void Internal_Update_DirectoryToTransaction(const char[] directory, int transact
             sizeof(s_tempPath),
             h_currentFileType)) {
 
-        if (StrEqual(s_tempPath, ".") || 
+        if (StrEqual(s_tempPath, ".") ||
             StrEqual(s_tempPath, "..") ||
             StrEqual(s_tempPath, "disabled", false))
             continue;
@@ -935,7 +971,7 @@ void Internal_DirectoryToTransaction(const char[] directory, int transactionId) 
     char s_finalPath[256];
     DirectoryListing h_dir = OpenDirectory(directory);
     FileType h_currentFileType = FileType_Unknown;
-    
+
     if (h_dir == null) {
         QSR_LogMessage(
             MODULE_NAME,
@@ -953,7 +989,7 @@ void Internal_DirectoryToTransaction(const char[] directory, int transactionId) 
             sizeof(s_tempPath),
             h_currentFileType)) {
 
-        if (StrEqual(s_tempPath, ".") || 
+        if (StrEqual(s_tempPath, ".") ||
             StrEqual(s_tempPath, "..") ||
             StrEqual(s_tempPath, "disabled", false))
             continue;
@@ -977,7 +1013,7 @@ void Internal_DirectoryToTransaction(const char[] directory, int transactionId) 
 }
 
 // Has special checks for setup setps
-void Internal_Setup_SendDBTransaction(SQLTxnSuccess success, 
+void Internal_Setup_SendDBTransaction(SQLTxnSuccess success,
                                       SQLTxnFailure fail,
                                       int transactionId) {
 
@@ -988,7 +1024,7 @@ void Internal_Setup_SendDBTransaction(SQLTxnSuccess success,
             s_directory,
             sizeof(s_directory),
             SQL_SETUP_DIR);
-        
+
         gE_currentSetupStep++;
         Internal_Setup_DirectoryToTransaction(s_directory, transactionId);
     }
@@ -1162,12 +1198,12 @@ void Internal_AddInsertSQLToTrans(const char[] sqlFile, int transactionId) {
 
         // Skip empty lines or lines that don't look like value rows
         TrimString(s_currentLine);
-        if (s_currentLine[0] == '\0' || 
+        if (s_currentLine[0] == '\0' ||
             (s_currentLine[0] != '(' && StrContains(s_currentLine, "(", false) == -1)) {
             continue;
         }
 
-        // First we need to get the table name 
+        // First we need to get the table name
         strcopy(
             s_tableName,
             sizeof(s_tableName),
@@ -1290,7 +1326,7 @@ ArrayList Internal_ExtractColumnsFromInsertLine(const char[] insertLine) {
     for (int i; i < i_lenOfStatement; i++) {
         // If we're between the start and end of the column list (inclusive of end for single-column tables)
         if (i > i_startOfList && i <= i_endOfList) {
-            
+
             // If we hit a '`' we might be in a column name.
             if (insertLine[i] == '`') {
                 // We've hit the first ` of a column name.
@@ -1346,7 +1382,7 @@ ArrayList Internal_ExtractColumnsFromInsertLine(const char[] insertLine) {
 
 int Internal_FindLastColumn(const char[] insertLine) {
     // We'll start backwards for effeciency sake.
-    
+
     for (int i = 0; i < strlen(insertLine); i++)
         if (insertLine[i] == ')' &&
             insertLine[--i] != '`')
@@ -1397,7 +1433,7 @@ bool Internal_CreateSelectQueryForUnknownColumns(char[] query, int maxlength, Ar
     StringMap h_columnInfo;
     char s_tempColumn[64];
     for (int i; i < columnList.Length; i++) {
-        
+
         h_columnInfo = columnList.Get(i);
         if (h_columnInfo == null)
             return false;
@@ -1421,7 +1457,7 @@ bool Internal_CreateSelectQueryForUnknownColumns(char[] query, int maxlength, Ar
         // Add comma if we haven't hit the last column
         // otherwise add a spacer
         if (i < columnList.Length - 1)
-            StrCat(s_columnList,  
+            StrCat(s_columnList,
                    sizeof(s_columnList),
                    ", ");
         else
@@ -1481,7 +1517,6 @@ void SQLCB_OnConnect(Database db, const char[] error, any data)
     gH_db = db;
     gB_dbConnected = true;
 
-
     Call_StartForward(gH_FWD_dbConnected);
     Call_Finish();
 
@@ -1491,7 +1526,7 @@ void SQLCB_OnConnect(Database db, const char[] error, any data)
 
 void SQLCB_DatabaseVersionCB(Database db, DBResultSet results, const char[] error, any data)
 {
-    if (error[0]) {
+    if (error[0] || !results.HasResults) {
         strcopy(
             gS_dbVersion,
             sizeof(gS_dbVersion),
@@ -1521,7 +1556,7 @@ void SQLCB_DatabaseVersionCB(Database db, DBResultSet results, const char[] erro
 
 void SQLCB_TableQueryError(Database db, DBResultSet results, const char[] error, any data)
 {
-    if (error[0]) {
+    if (error[0] || !results.HasResults) {
         QSR_LogMessage(
             MODULE_NAME,
             "\nTable %d: %s\nERROR: %s\n",
@@ -1665,7 +1700,7 @@ void SQLTxn_Update_OnColumnInfoFetched(Database db, any data, int numQueries, DB
     QSR_LogMessage(MODULE_NAME,
                    "SUCCESSFULLY CREATED COLUMN LISTS. MOVING TO CREATE TABLE DUMPS");
     Internal_SendDBTransaction(
-        SQLTxn_Update_OnTableFetchedForDump, 
+        SQLTxn_Update_OnTableFetchedForDump,
         SQLTxn_OnFailedToFetchTableForDump,
         _,
         DBPrio_High);
@@ -1735,7 +1770,7 @@ void SQLTxn_OnColumnInfoFetched(Database db, any data, int numQueries, DBResultS
     QSR_LogMessage(MODULE_NAME,
                    "SUCCESSFULLY CREATED COLUMN LISTS. MOVING TO CREATE TABLE DUMPS");
     Internal_SendDBTransaction(
-        SQLTxn_Update_OnTableFetchedForDump, 
+        SQLTxn_Update_OnTableFetchedForDump,
         SQLTxn_OnFailedToFetchTableForDump,
         _,
         DBPrio_High);
@@ -1803,7 +1838,7 @@ void SQLTxn_Update_OnTableFetchedForDump(Database db, any data, int numQueries, 
 
         if (FileExists(s_filePath))
             DeleteFile(s_filePath);
-        
+
         h_sqlDumpFile = OpenFile(s_filePath, "w+");
         FormatEx(s_line,
                  sizeof(s_line),
@@ -1822,11 +1857,11 @@ void SQLTxn_Update_OnTableFetchedForDump(Database db, any data, int numQueries, 
                 continue;
             }
 
-            h_columnInfo.GetString(SQL_COLUMN_NAME_KEY, 
-                                   s_columnName, 
+            h_columnInfo.GetString(SQL_COLUMN_NAME_KEY,
+                                   s_columnName,
                                    sizeof(s_columnName));
 
-            if (!b_endOfList) { 
+            if (!b_endOfList) {
                 FormatEx(s_line,
                          sizeof(s_line),
                          "`%s`, ",
@@ -1845,7 +1880,7 @@ void SQLTxn_Update_OnTableFetchedForDump(Database db, any data, int numQueries, 
         bool b_firstRow = true;
         while (results[i].FetchRow()) {
             StringMap h_columnValues = new StringMap();
-            
+
             // Add row separator (comma + newline) for all rows except the first
             if (!b_firstRow)
                 h_sqlDumpFile.WriteLine(",");
@@ -1933,14 +1968,14 @@ void SQLTxn_Update_OnTableFetchedForDump(Database db, any data, int numQueries, 
                     }
                 } // End of switch statement
             } // End of 2nd for loop (Parsed all columns for current row)
- 
+
             // Added all values to the query.
             h_columnValues.Close();
         } // End of while loop (Parsed each row for current table)
 
-        // Set up statement to handle duplicates upon insert 
+        // Set up statement to handle duplicates upon insert
         h_sqlDumpFile.WriteLine("\nON DUPLICATE KEY UPDATE ");
-        for (int j; j < h_columnList.Length; j++) { 
+        for (int j; j < h_columnList.Length; j++) {
             StringMap h_columnInfo = view_as<StringMap>(h_columnList.Get(j));
             h_columnInfo.GetString(SQL_COLUMN_NAME_KEY, s_columnName, sizeof(s_columnName));
             FormatEx(s_line,
@@ -2030,7 +2065,7 @@ void SQLTxn_Setup_OnTablesErased(Database db, any data, int numQueries, DBResult
                    "STEP %d (%s) FINISHED!",
                    view_as<int>(gE_currentSetupStep),
                    gS_setupStepNames[view_as<int>(gE_currentSetupStep)]);
-    
+
     gE_currentSetupStep++;
     char s_directory[256];
     BuildPath(
@@ -2043,11 +2078,11 @@ void SQLTxn_Setup_OnTablesErased(Database db, any data, int numQueries, DBResult
     if (i_transactionId == -1)
         return;
 
-    Internal_Setup_DirectoryToTransaction(s_directory, 
+    Internal_Setup_DirectoryToTransaction(s_directory,
                                             i_transactionId);
 
     Internal_Setup_SendDBTransaction(
-        SQLTxn_OnTablesCreated, 
+        SQLTxn_OnTablesCreated,
         SQLTxn_SetupQueryFailed,
         i_transactionId);
 }
@@ -2069,11 +2104,11 @@ void SQLTxn_Update_OnTablesErased(Database db, any data, int numQueries, DBResul
     if (i_transactionId == -1)
         return;
 
-    Internal_Setup_DirectoryToTransaction(s_directory, 
+    Internal_Setup_DirectoryToTransaction(s_directory,
                                             i_transactionId);
 
     Internal_Setup_SendDBTransaction(
-        SQLTxn_Update_OnTablesCreated, 
+        SQLTxn_Update_OnTablesCreated,
         SQLTxn_SetupQueryFailed,
         i_transactionId);
 }
@@ -2103,11 +2138,11 @@ void SQLTxn_OnTablesCreated(Database db, any prevTransactionId, int numQueries, 
     int i_transactionId = prevTransactionId;
 
     Internal_Setup_DirectoryToTransaction(s_directory, i_transactionId);
-    
+
     // Move to fill tables
     if (gE_currentSetupStep > DBStep_FillJuncWithDefaults) {
         Internal_Setup_SendDBTransaction(
-            SQLTxn_OnTablesFilled, 
+            SQLTxn_OnTablesFilled,
             SQLTxn_SetupQueryFailed,
             i_transactionId);
         return;
@@ -2115,7 +2150,7 @@ void SQLTxn_OnTablesCreated(Database db, any prevTransactionId, int numQueries, 
 
     // continue through setup
     Internal_Setup_SendDBTransaction(
-        SQLTxn_OnTablesCreated, 
+        SQLTxn_OnTablesCreated,
         SQLTxn_SetupQueryFailed,
         i_transactionId);
 }
@@ -2128,7 +2163,7 @@ void SQLTxn_Update_OnTablesCreated(Database db, any prevTransactionId, int numQu
                    gS_setupStepNames[view_as<int>(gE_currentSetupStep)],
                    numQueries,
                    numQueries);
-    
+
     gE_currentSetupStep++;
 
     char s_directory[256];
@@ -2145,7 +2180,7 @@ void SQLTxn_Update_OnTablesCreated(Database db, any prevTransactionId, int numQu
         return;
     }
     int i_transactionId = prevTransactionId;
-    
+
     if (gE_currentSetupStep > DBStep_FillJuncWithDefaults) {
         FormatEx(
             s_directory,
@@ -2167,7 +2202,7 @@ void SQLTxn_Update_OnTablesCreated(Database db, any prevTransactionId, int numQu
 
     Internal_Setup_DirectoryToTransaction(s_directory, i_transactionId);
     Internal_Setup_SendDBTransaction(
-        SQLTxn_Update_OnTablesCreated, 
+        SQLTxn_Update_OnTablesCreated,
         SQLTxn_SetupQueryFailed,
         i_transactionId);
 }
@@ -2180,7 +2215,7 @@ void SQLTxn_OnTablesFilled(Database db, int prevTransactionId, int numQueries, H
                    gS_setupStepNames[view_as<int>(gE_currentSetupStep)],
                    numQueries,
                    numQueries);
-    
+
     gE_currentSetupStep++;
     if (gE_currentSetupStep >= NUM_SETUP_STEPS) {
         char s_query[512];
@@ -2222,7 +2257,7 @@ void SQLTxn_OnTablesFilled(Database db, int prevTransactionId, int numQueries, H
 
     Internal_Setup_DirectoryToTransaction(s_directory, i_transactionId);
     Internal_Setup_SendDBTransaction(
-        SQLTxn_OnTablesFilled, 
+        SQLTxn_OnTablesFilled,
         SQLTxn_SetupQueryFailed,
         i_transactionId);
 }
@@ -2256,7 +2291,7 @@ void SQLTxn_Update_RefillTables(Database db, int prevTransactionId, int numQueri
 
     Internal_Update_DirectoryToTransaction(s_directory, i_transactionId);
     Internal_Setup_SendDBTransaction(
-        SQLTxn_Update_OnTablesRefilled, 
+        SQLTxn_Update_OnTablesRefilled,
         SQLTxn_Update_FillQueryFailed,
         i_transactionId);
 }
@@ -2286,7 +2321,7 @@ void SQLTxn_SetupQueryFailed(Database db, int transactionId, int numQueries, con
     int i_tableNum;
     char s_failedQuery[3256];
     QSRDBTable e_tableNumber;
-    
+
     DataPack h_failedQuery = null;
     // Extract the data from the pack
     if (queryData[failIndex] != INVALID_HANDLE) {
@@ -2323,7 +2358,7 @@ void SQLTxn_SetupQueryFailed(Database db, int transactionId, int numQueries, con
         failIndex+1,
         numQueries,
         error);
-    
+
     if (s_failedQuery[0])
         QSR_LogMessage(
             MODULE_NAME,
@@ -2338,7 +2373,7 @@ void SQLTxn_Update_FillQueryFailed(Database db, int transactionId, int numQuerie
     int i_tableNum;
     char s_failedQuery[3256];
     QSRDBTable e_tableNumber;
-    
+
     DataPack h_failedQuery = null;
     // Extract the data from the pack
     if (queryData[failIndex] != INVALID_HANDLE) {
@@ -2377,7 +2412,7 @@ void SQLTxn_Update_FillQueryFailed(Database db, int transactionId, int numQuerie
     DirectoryListing h_juncDir = OpenDirectory(s_juncDirectory);
     char s_fileName[PLATFORM_MAX_PATH];
     if (h_mainDir != null) {
-        while (h_mainDir.GetNext(s_fileName, sizeof(s_fileName))) 
+        while (h_mainDir.GetNext(s_fileName, sizeof(s_fileName)))
             DeleteFile(s_fileName);
         h_mainDir.Close();
     }
@@ -2404,7 +2439,7 @@ void SQLTxn_Update_FillQueryFailed(Database db, int transactionId, int numQuerie
         failIndex+1,
         numQueries,
         error);
-    
+
     if (s_failedQuery[0])
         QSR_LogMessage(
             MODULE_NAME,

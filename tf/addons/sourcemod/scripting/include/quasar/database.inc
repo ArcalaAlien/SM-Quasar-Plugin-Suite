@@ -6,12 +6,15 @@
 #undef MODULE_NAME
 #define MODULE_NAME "Database"
 
-#define DATABASE_VERSION "QSRDB_V0.3.1"
+#define DATABASE_VERSION "QSRDB_V0.3.2"
 /*
+    VERSION 0.3.2:
+        * Created QSR_EscapeString to allow external plugins to
+            escape strings using the Quasar database.
     VERSION 0.3.1:
         * Fixed SQL styling in inventory_view.sql
             to make it more consistent with the rest of the project.
-        * Changed all REPLACE INTO 
+        * Changed all REPLACE INTO
             statements to INSERT INTO statements
 
         Changed update database functionality:
@@ -38,7 +41,7 @@
           This table is for the map plugin to use.
           More functionality will be
           described in `quasar_maps.sp` eventually
-    VERSION 0.2.0:  
+    VERSION 0.2.0:
         * Updated stats.sql:
             Moved first_login, last_login, playtime,
             afk_time columns to the subserver_stats table
@@ -166,14 +169,23 @@ public SharedPlugin __pl_quasardatabase =
 
 public __pl_quasarplugin_SetNTVOptional()
 {
+    MarkNativeAsOptional("QSR_IsDatabaseConnected");
     MarkNativeAsOptional("QSR_RefreshDatabase");
+    MarkNativeAsOptional("QSR_EscapeString");
     MarkNativeAsOptional("QSR_LogQuery");
     MarkNativeAsOptional("QSR_SilentLogQuery");
     MarkNativeAsOptional("QSR_AutoOpenTransaction");
     MarkNativeAsOptional("QSR_OpenTransaction");
-    MarkNativeAsOptional("QSR_IsTransactionAvailable");
+    MarkNativeAsOptional("QSR_ForceCloseTransaction");
+    MarkNativeAsOptional("QSR_AreNewTransactionsAllowed");
+    MarkNativeAsOptional("QSR_IsTransactionArrayFull");
+    MarkNativeAsOptional("QSR_IsTransactionIdAvailable");
     MarkNativeAsOptional("QSR_AddQueryToTransaction");
     MarkNativeAsOptional("QSR_SendTransaction");
+    MarkNativeAsOptional("QSR_GetTableFromName");
+    MarkNativeAsOptional("QSR_GetNameFromTable");
+    MarkNativeAsOptional("QSR_ResetTransactionArray");
+    MarkNativeAsOptional("QSR_ClearTransactionId");
 }
 
 /*---------*\
@@ -182,28 +194,40 @@ public __pl_quasarplugin_SetNTVOptional()
 
 /**
  *  Returns whether we are connected to the database or not.
- *  
+ *
  *  @return True if we're connected, false if we're not.
  */
 native bool QSR_IsDatabaseConnected();
 
 /**
  *  Manually refresh the Quasar database.
- * 
+ *
  *  @noreturn
 */
 native void QSR_RefreshDatabase();
 
 /**
+ *  Escapes a string using the quasar database
+ *  to scrub strings of invalid values.
+ *
+ *  @param string       The string to escape.
+ *  @param buffer       The buffer to store the escaped string.
+ *  @param maxlen       The length of the buffer.
+ *
+ *  @noreturn
+ */
+native void QSR_EscapeString(const char[] string, char[] buffer, int maxlen);
+
+/**
  *  Sends a query to the database, displays it in console, and saves it to the log file.
- * 
+ *
  *  @param moduleName   The quasar plugin module this query comes from, important for logging!
  *  @param callback     The SQLQueryCallback function to pass through to the database.
  *  @param data         Any data you want to send with this query.
  *  @param priority     How important this query is.
  *  @param query        The actual query to send, also supports formatting rules.
  *  @param ...          The formatting variables.
- * 
+ *
  *  @noreturn
  */
 native void QSR_LogQuery(const char[] moduleName, SQLQueryCallback callback, any data=0, DBPriority priority=DBPrio_Normal, const char[] query, any ...);
@@ -211,53 +235,53 @@ native void QSR_LogQuery(const char[] moduleName, SQLQueryCallback callback, any
 
 /**
  *  Sends a query to the database and saves it to the log file, without printing it in console.
- * 
+ *
  *  @param moduleName   The quasar plugin module this query comes from, important for logging!
  *  @param callback     The SQLQueryCallback function to pass through to the database.
  *  @param data         Any data you want to send with the query.
  *  @param priority     How important this query is.
  *  @param query        The actual query to send. Also supports formatting rules
  *  @param ...          The formatting variables
- * 
+ *
  *  @noreturn
  */
 native void QSR_SilentLogQuery(const char[] moduleName, SQLQueryCallback callback, any data=0, DBPriority priority=DBPrio_Normal, const char[] query, any ...);
 
 /**
  *  Opens a new transaction and assigns it to the first open index
- *  
+ *
  *  @return     Returns an id between 0 and MAX_TRANSACTION_LIMIT, or -1 if there are no available transactions.
  */
 native int  QSR_AutoOpenTransaction();
 
 /**
  *  Attempts to open a new transaction at the specified id.
- *  
+ *
  *  @param transactionId    The id to open a new transaction at.
- *  
+ *
  *  @return     Returns true if the system opened the transaction, returns false if it couldn't or the id was invalid.
  */
 native bool QSR_OpenTransaction(int transactionId);
 
 /**
  *  Attempts to close an open transaction at the specified id.
- * 
+ *
  *  @param transactionId    The id of the transaction to try to close
- *  
+ *
  *  @return     Returns true if the transaction was closed, returns false if the transaction or id is invalid.
  */
 native bool QSR_ForceCloseTransaction(int transactionId);
 
 /**
  *  Returns whether the database is accepting new transactions
- * 
+ *
  *  @return     True if new transactions are allowed, false if not.
  */
 native bool QSR_AreNewTransactionsAllowed();
 
 /**
  *  Returns whether the transaction array is full or not.
- * 
+ *
  *  @return True if array is full, false if not.
  */
 native bool QSR_IsTransactionArrayFull();
@@ -266,9 +290,9 @@ native bool QSR_IsTransactionArrayFull();
  *  Clears a transaction at the specified id.
  *  Be cautious when using this as you can accidentally
  *  close other plugin's transactions!
- * 
+ *
  *  @param transactionId    The transaction id you want to clear.
- * 
+ *
  *  @return True if transaction was cleared, false if id was invalid, transaction is clear already, or transaction is null somehow.
  */
 native bool QSR_ClearTransactionId(int transactionId);
@@ -276,64 +300,64 @@ native bool QSR_ClearTransactionId(int transactionId);
 /**
  *  VERY DANGEROUS FOR EXTERNAL PLUGINS TO CALL
  *  THIS UNLESS YOU KNOW WHAT YOU ARE DOING!!!!
- * 
+ *
  *  Clears the entire transaction array. All transactions
  *  are closed and replaced with INVALID_TRANSACTION values.
- * 
+ *
  *  @noreturn
  */
 native void QSR_ResetTransactionArray();
 
 /**
  *  Checks to see if a transaction id is available or not
- * 
+ *
  *  @param transactionId        The id of the transaction you want to check.
- * 
+ *
  *  @return     True if the transaction id is available, false if not or the id is invalid
  */
 native bool QSR_IsTransactionIdAvailable(int transactionId);
 
 /**
  *  Adds a query to a specific transaction
- * 
+ *
  *  @param transactionId        The transaction to add the query to.
  *  @param data                 Any data to send with the query
  *  @param query                The query to send. Supports formatting rules.
  *  @param ...                  Formatting parameters
- * 
+ *
  *  @return True if the query was added, returns false if the transaction or id is invalid.
  */
 native bool QSR_AddQueryToTransaction(const char[] module, int transactionId, any data, const char[] query, any ...);
 
 /**
  *  Sends the specified transaction to the database for execution.
- * 
+ *
  *  @param module               The name of the module (plugin) that's sending the transaction. IMPORTANT FOR LOGGING!
  *  @param transactionId        The transaction to send to the database.
  *  @param success              The SQLTxnSuccess callback function to use
  *  @param fail                 The SQLTxnFailure callback function to use
  *  @param data                 Any data to send with the transaction
- * 
+ *
  *  @return True if transaction was executed, returns false if the transaction or id is invalid.
  */
 native bool QSR_SendTransaction(const char[] module, int transactionId, SQLTxnSuccess success, SQLTxnFailure fail, any data=0, DBPriority priority=DBPrio_Normal);
 
 /**
  *  Get a QSRDBTable value from a table name.
- * 
+ *
  *  @param tableName            The name of the table.
- * 
+ *
  *  @return                     The QSRDBTable value of the table, DBTable_Invalid if unable to find the table.
  */
 native QSRDBTable QSR_GetTableFromName(const char[] tableName);
 
 /**
  *  Get a table name from a QSRDBTable value.
- * 
+ *
  *  @param table                The QSRDBTable value to get the name of
  *  @param tableName            The char buffer to store the table name
  *  @param maxlength            The length of the char buffer
- * 
+ *
  *  @noreturn
  */
 native void QSR_GetNameFromTable(const QSRDBTable table, char[] tableName, int maxlength);
@@ -344,8 +368,8 @@ native void QSR_GetNameFromTable(const QSRDBTable table, char[] tableName, int m
 
 /**
  *  Fires once the database plugin has connected to the Quasar database.
- *  
- *  @param subserver            What subserver tables the server is currently using.
+ *
+ *  @param subserver            What subserver tables the server is currently using. ????
  */
 forward void QSR_OnDatabaseConnected(const char[] subserver);
 
