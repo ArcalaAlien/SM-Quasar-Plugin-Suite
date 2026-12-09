@@ -1,3 +1,4 @@
 tf/addons/sourcemod/plugins/
 *.mwb
-
+.vscode/
+.github/

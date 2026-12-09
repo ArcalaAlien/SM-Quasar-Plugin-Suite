@@ -17,7 +17,6 @@ QSRPlayer gST_players[MAXPLAYERS + 1];
 
 // Database Stuff
 bool        gB_dbConnected = false;
-Database    gH_db = null;
 
 // ConVars
 
@@ -76,7 +75,10 @@ public void OnClientPostAdminCheck(int client)
     {
         gST_players[client].Reset();
 
-        char s_steam2ID[64], s_steam3ID[64], s_steam64ID[64], s_name[128];
+        char s_steam2ID[MAX_AUTHID_LENGTH],
+             s_steam3ID[MAX_AUTHID_LENGTH],
+             s_steam64ID[MAX_AUTHID_LENGTH],
+             s_name[MAX_NAME_LENGTH];
         if (GetClientAuthId(client, AuthId_Steam2, s_steam2ID, sizeof(s_steam2ID)) &&
             GetClientAuthId(client, AuthId_Steam3, s_steam3ID, sizeof(s_steam3ID)) &&
             GetClientAuthId(client, AuthId_SteamID64, s_steam64ID, sizeof(s_steam64ID)))
@@ -96,11 +98,11 @@ public void OnClientPostAdminCheck(int client)
             Call_Finish();
 
             // Send our client's login info.
-            QSR_DB_SendClientLoginInfo(
-                client, 
-                s_steam2ID, 
-                s_steam3ID, 
-                s_steam64ID, 
+            Internal_SendClientLoginInfo(
+                client,
+                s_steam2ID,
+                s_steam3ID,
+                s_steam64ID,
                 s_name);
             return;
         }
@@ -108,9 +110,9 @@ public void OnClientPostAdminCheck(int client)
         if (gST_players[client].h_pollAuthTimer != null)
             KillTimer(gST_players[client].h_pollAuthTimer);
         gST_players[client].h_pollAuthTimer = CreateTimer(
-            AUTH_DELAY, 
-            Timer_PollAuth, 
-            client, 
+            AUTH_DELAY,
+            Timer_PollAuth,
+            client,
             TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     }
 }
@@ -120,9 +122,8 @@ public void OnClientDisconnect_Post(int client)
     gST_players[client].Reset();
 }
 
-public void QSR_OnDatabaseConnected(Database& db)
+public void QSR_OnDatabaseConnected(const char[] subserver)
 {
-    gH_db = db;
     gB_dbConnected = true;
 }
 
@@ -206,10 +207,10 @@ void Native_QSRModPlayerCredits(Handle plugin, int numParams)
 
 int Native_QSRGetPlayerCredits(Handle plugin, int numParams)
 {
-    int i_userid = GetNativeCell(1), 
+    int i_userid = GetNativeCell(1),
         client = GetClientOfUserId(i_userid);
-    
-    if (!QSR_IsPlayerFetched(i_userid) || 
+
+    if (!QSR_IsPlayerFetched(i_userid) ||
         !client)
         return -1;
 
@@ -218,9 +219,9 @@ int Native_QSRGetPlayerCredits(Handle plugin, int numParams)
 
 void Native_QSRSetPlayerCredits(Handle plugin, int numParams)
 {
-    int i_userid = GetNativeCell(1), 
+    int i_userid = GetNativeCell(1),
         client = GetClientOfUserId(i_userid);
-    
+
     if (!QSR_IsValidClient(client) ||
         !QSR_IsPlayerFetched(i_userid))
         return;
@@ -230,7 +231,7 @@ void Native_QSRSetPlayerCredits(Handle plugin, int numParams)
 
 any Native_QSRIsPlayerFetched(Handle plugin, int numParams)
 {
-    int i_userid = GetNativeCell(1), 
+    int i_userid = GetNativeCell(1),
         client = GetClientOfUserId(i_userid);
     if (!QSR_IsValidClient(client))
         return false;
@@ -240,7 +241,7 @@ any Native_QSRIsPlayerFetched(Handle plugin, int numParams)
 
 any Native_QSRGetAuthId(Handle plugin, int numParams)
 {
-    int i_userid = GetNativeCell(1), 
+    int i_userid = GetNativeCell(1),
         client = GetClientOfUserId(i_userid);
     AuthIdType authType = GetNativeCell(2);
 
@@ -271,10 +272,10 @@ any Native_QSRGetAuthId(Handle plugin, int numParams)
 
 any Native_QSRGetPlayerName(Handle plugin, int numParams)
 {
-    int i_userid = GetNativeCell(1), 
+    int i_userid = GetNativeCell(1),
         client = GetClientOfUserId(i_userid);
-    if (!QSR_IsValidClient(client) || 
-        !QSR_IsPlayerFetched(i_userid) || 
+    if (!QSR_IsValidClient(client) ||
+        !QSR_IsPlayerFetched(i_userid) ||
         !client)
         return false;
 
@@ -284,7 +285,7 @@ any Native_QSRGetPlayerName(Handle plugin, int numParams)
 
 void Native_QSRRefreshPlayer(Handle plugin, int numParams)
 {
-    int i_userid = GetNativeCell(1), 
+    int i_userid = GetNativeCell(1),
         client = GetClientOfUserId(i_userid);
     OnClientPostAdminCheck(client);
 }
@@ -296,15 +297,15 @@ int Native_QSRFindPlayerByName(Handle plugin, int numParams)
 
     GetNativeStringLength(1, len);
     char[] s_name = new char[len + 1];
-    GetNativeString(1, s_name, len);
+    GetNativeString(1, s_name, len + 1);
 
     for (int i = 1; i < MaxClients; i++)
     {
         i_userid = GetClientUserId(i);
-        if (!QSR_IsValidClient(i) || 
+        if (!QSR_IsValidClient(i) ||
             !QSR_IsPlayerFetched(i_userid))
             continue;
-    
+
         if (StrContains(gST_players[i].s_name, s_name, false) != -1)
         {
             QSR_LogMessage(MODULE_NAME, "Found match for '%s', i_userid '%d'", s_name, i_userid);
@@ -328,8 +329,8 @@ int Native_QSRFindPlayerByAuthId(Handle plugin, int numParams)
 
     for (int i = 1; i < MaxClients; i++)
     {
-        if (!QSR_IsValidClient(i) || 
-        !QSR_IsPlayerFetched(GetClientUserId(i))) 
+        if (!QSR_IsValidClient(i) ||
+        !QSR_IsPlayerFetched(GetClientUserId(i)))
             continue;
 
         switch (authType) {
@@ -359,28 +360,28 @@ any Native_QSRIsTFPlayerAlive(Handle plugin, int numParams)
 }
 
 // General Functions
-void QSR_DB_SendClientLoginInfo(int client, const char[] steam2_id, const char[] steam3_id, const char[] steam64_id, const char[] s_name)
+void Internal_SendClientLoginInfo(int client, const char[] steam2_id, const char[] steam3_id, const char[] steam64_id, const char[] s_name)
 {
     int i_nameEscSize = (strlen(s_name)*2)+1;
     char[] s_nameEscaped = new char[i_nameEscSize];
-    gH_db.Escape(s_name, s_nameEscaped, i_nameEscSize);
+    QSR_EscapeString(s_name, s_nameEscaped, i_nameEscSize);
 
-    char s_query[512];
-    FormatEx(s_query, 
-             sizeof(s_query), 
-             "REPLACE INTO `quasar`.`players` \
-             (steam2_id, steam3_id, steam64_id, s_name, last_login) \
-             VALUES ('%s', '%s', '%s', '%s', '%d');",
-             steam2_id,
-             steam3_id,
-             steam64_id,
-             s_nameEscaped,
-             GetTime());
-    QSR_LogQuery(
-        gH_db, 
-        s_query, 
-        SQLCB_SentLoginInfo, 
-        client);
+    QSR_LogQuery(MODULE_NAME,
+                 SQLCB_SentLoginInfo,
+                 client,
+                 DBPrio_High,
+                "INSERT INTO `quasar`.`players` "...
+                "(steam2_id, steam3_id, steam64_id, player_name) "...
+                "VALUES ('%s', '%s', '%s', '%s')\n"...
+                "ON DUPLICATE KEY UPDATE\n"...
+                "\t`steam2_id` = VALUES(`steam2_id`),\n"...
+                "\t`steam3_id` = VALUES(`steam3_id`),\n"...
+                "\t`steam64_id` = VALUES(`steam64_id`),\n"...
+                "\t`player_name` = VALUES(`player_name`);\n",
+                steam2_id,
+                steam3_id,
+                steam64_id,
+                s_nameEscaped);
 }
 
 // Callbacks
@@ -389,8 +390,7 @@ void Event_OnNameChange(Event event, const char[] s_name, bool dontBroadcast)
     int i_userid = event.GetInt("i_userid"),
         i_client = GetClientOfUserId(i_userid);
     char s_newName[MAX_NAME_LENGTH],
-         s_authID[MAX_AUTHID_LENGTH], 
-         s_query[512];
+         s_authID[MAX_AUTHID_LENGTH];
     event.GetString("newname",
                     s_newName,
                     sizeof(s_newName));
@@ -400,31 +400,28 @@ void Event_OnNameChange(Event event, const char[] s_name, bool dontBroadcast)
         return;
 
     QSR_GetAuthId(i_userid,
-                  AuthId_SteamID64, 
-                  s_authID, 
+                  AuthId_SteamID64,
+                  s_authID,
                   sizeof(s_authID));
 
-    strcopy(gST_players[i_client].s_name, 
-            sizeof(gST_players[i_client].s_name), 
+    strcopy(gST_players[i_client].s_name,
+            sizeof(gST_players[i_client].s_name),
             s_newName);
 
     char s_escapedName[sizeof(s_newName)*2+1];
-    gH_db.Escape(s_newName, 
-                 s_escapedName, 
+    QSR_EscapeString(s_newName,
+                 s_escapedName,
                  sizeof(s_escapedName));
 
-    FormatEx(s_query,
-             sizeof(s_query), 
-             "UPDATE `quasar`.`players` \
-             SET `s_name`='%s' \
-             WHERE steam64_id='%s'", 
-             s_escapedName, 
-             s_authID);
-
-    QSR_LogQuery(
-        gH_db, 
-        s_query,
-        SQLCB_DefaultCallback);
+    QSR_LogQuery(MODULE_NAME,
+                 SQLCB_DefaultCallback,
+                 _,
+                 DBPrio_High,
+                "UPDATE `quasar`.`players` \
+                SET `player_name`='%s' \
+                WHERE steam64_id='%s'",
+                s_escapedName,
+                s_authID);
 }
 
 // Timers
@@ -438,7 +435,7 @@ Action Timer_PollAuth(Handle timer, int client)
         !StrEqual(s_steam3ID, "STEAM_ID_PENDING") &&
         !StrEqual(s_steam2ID, "STEAM_ID_LAN") &&
         !StrEqual(s_steam3ID, "STEAM_ID_LAN") &&
-        !StrEqual(s_steam2ID, "BOT") && 
+        !StrEqual(s_steam2ID, "BOT") &&
         !StrEqual(s_steam3ID, "BOT"))
     {
         // We got our client's steam auths!
@@ -458,11 +455,11 @@ Action Timer_PollAuth(Handle timer, int client)
         Call_Finish();
 
         // Send our client's login info.
-        QSR_DB_SendClientLoginInfo(
-            client, 
-            s_steam2ID, 
-            s_steam3ID, 
-            s_steam64ID, 
+        Internal_SendClientLoginInfo(
+            client,
+            s_steam2ID,
+            s_steam3ID,
+            s_steam64ID,
             s_name);
 
         // Store our i_userid.
@@ -481,20 +478,20 @@ void Timer_RetrySendLogin(Handle timer, int client)
         {
             QSR_LogMessage(MODULE_NAME, "Unable to send login info for Client: %d s_steam64ID: %s after 5 attempts!", client, gST_players[client].s_steam64ID);
             QSR_NotifyUser(
-                GetClientUserId(client), 
+                GetClientUserId(client),
                 gST_sounds.s_errorSound,
-                "%t", 
-                "QSR_UnableToLogIn", 
+                "%t",
+                "QSR_UnableToLogIn",
                 client,
-                gST_chatFormatStrings.s_errorColor, 
-                gST_chatFormatStrings.s_commandColor, 
+                gST_chatFormatStrings.s_errorColor,
+                gST_chatFormatStrings.s_commandColor,
                 gST_chatFormatStrings.s_errorColor);
             gST_players[client].i_loginAttempts = 0;
             gST_players[client].b_isLoggedIn = false;
             return;
         }
 
-        if (QSR_IsValidClient(GetClientUserId(client)))
+        if (QSR_IsValidClient(client))
             OnClientPostAdminCheck(client);
     }
 }
@@ -507,75 +504,70 @@ void Timer_PopulatePlayerInfo(Handle timer, int client)
         if (gST_players[client].i_fetchInfoAttempts >= MAX_FETCH_INFO_ATTEMPTS)
         {
             QSR_LogMessage(
-                MODULE_NAME, 
-                "ERROR: Unable to get player info for SteamID %s after %d attempts!", 
+                MODULE_NAME,
+                "ERROR: Unable to get player info for SteamID %s after %d attempts!",
                 gST_players[client].s_steam64ID,
                 gST_players[client].i_fetchInfoAttempts);
             QSR_NotifyUser(
-                GetClientUserId(client), 
+                GetClientUserId(client),
                 gST_sounds.s_errorSound,
-                "%T", 
-                "QSR_UnableToFetchInfo", 
+                "%T",
+                "QSR_UnableToFetchInfo",
                 client,
-                gST_chatFormatStrings.s_errorColor, 
-                gST_chatFormatStrings.s_commandColor, 
+                gST_chatFormatStrings.s_errorColor,
+                gST_chatFormatStrings.s_commandColor,
                 gST_chatFormatStrings.s_errorColor);
 
             gST_players[client].i_fetchInfoAttempts = 0;
             gST_players[client].b_isInfoFetched = false;
             return;
         }
-
-        char s_query[512];
-        FormatEx(s_query, sizeof(s_query),
-            "SELECT p.player_name, p.steam2_id, p.steam3_id, p.steam64_id, p.i_credits \
-            FROM `quasar`.`players` \
-            WHERE `steam64_id`='%s'",
-            gST_players[client].s_steam64ID);
-
-        QSR_LogQuery(
-            gH_db, 
-            s_query, 
-            SQLCB_PopulatePlayerInfo, 
-            client);
+        QSR_LogQuery(MODULE_NAME,
+                        SQLCB_PopulatePlayerInfo,
+                        client,
+                        DBPrio_High,
+                        "SELECT player_name, steam2_id, steam3_id, steam64_id, credits\n"...
+                        "FROM `quasar`.`players`\n"...
+                        "WHERE `steam64_id`='%s'",
+                        gST_players[client].s_steam64ID);
     }
 }
 
 // SQL Callbacks
 void SQLCB_DefaultCallback(Database db, DBResultSet results, const char[] error, any data)
 {
-    if (error[0])
+    if (error[0] || !results.HasResults)
         QSR_LogMessage(MODULE_NAME, error);
 }
 
 
 void SQLCB_SentLoginInfo(Database db, DBResultSet results, const char[] error, int client)
 {
-    if (error[0])
+    if (error[0] || !results.HasResults)
     {
         QSR_LogMessage(MODULE_NAME, "Error sending login info for CLIENT: %d Attempting again in 5s\nERROR: %s", client, error);
         gST_players[client].i_loginAttempts++;
         CreateTimer(
-            RETRY_DELAY, 
-            Timer_RetrySendLogin, 
+            RETRY_DELAY,
+            Timer_RetrySendLogin,
             client);
         return;
     }
 
     CreateTimer(
-        FETCH_DELAY, 
-        Timer_PopulatePlayerInfo, 
+        FETCH_DELAY,
+        Timer_PopulatePlayerInfo,
         client);
 }
 
 void SQLCB_PopulatePlayerInfo(Database db, DBResultSet results, const char[] error, int client)
 {
-    if (error[0])
+    if (error[0] || !results.HasResults)
     {
         gST_players[client].i_fetchInfoAttempts++;
         CreateTimer(
-            5.0, 
-            Timer_PopulatePlayerInfo, 
+            5.0,
+            Timer_PopulatePlayerInfo,
             client);
         QSR_LogMessage(MODULE_NAME, "Unable to fetch player info! Attempting again in 5s.\nERROR: %s", error);
         return;
@@ -590,7 +582,7 @@ void SQLCB_PopulatePlayerInfo(Database db, DBResultSet results, const char[] err
                     s_steam2ID[MAX_AUTHID_LENGTH],
                     s_steam3ID[MAX_AUTHID_LENGTH],
                     s_steam64ID[MAX_AUTHID_LENGTH];
-            
+
             results.FetchString(0, s_name, sizeof(s_name));
             results.FetchString(1, s_steam2ID, sizeof(s_steam2ID));
             results.FetchString(2, s_steam3ID, sizeof(s_steam3ID));
@@ -606,11 +598,11 @@ void SQLCB_PopulatePlayerInfo(Database db, DBResultSet results, const char[] err
         {
             gST_players[client].i_fetchInfoAttempts++;
             CreateTimer(
-                FETCH_DELAY, 
-                Timer_PopulatePlayerInfo, 
+                FETCH_DELAY,
+                Timer_PopulatePlayerInfo,
                 client);
-            QSR_LogMessage(MODULE_NAME, 
-                           "Unable to fetch player info! Attempting again in 5s.\nERROR: %s", 
+            QSR_LogMessage(MODULE_NAME,
+                           "Unable to fetch player info! Attempting again in 5s.\nERROR: %s",
                            error);
             return;
         }
@@ -623,7 +615,7 @@ void SQLCB_PopulatePlayerInfo(Database db, DBResultSet results, const char[] err
         gST_players[client].b_isLoggedIn = true;
         gST_players[client].i_fetchInfoAttempts = 0;
         gST_players[client].b_isInfoFetched = true;
-        QSR_PrintToChat(GetClientUserId(client), 
+        QSR_PrintToChat(GetClientUserId(client),
                         "%T",
                         "QSR_FetchedPlayerInfo",
                         client,

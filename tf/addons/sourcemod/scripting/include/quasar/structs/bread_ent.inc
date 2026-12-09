@@ -8,7 +8,7 @@ static int    _breadIEntRef[MAX_BREAD_ENTITIES+1]         = {-1, ...};
 static float  _breadFEntLifetime[MAX_BREAD_ENTITIES+1]    = {3.0, ...};
 static Handle _breadHEntTimer[MAX_BREAD_ENTITIES+1]       = {INVALID_HANDLE, ...};
 
-methodmap QSRBreadEntity < Handle 
+methodmap QSRBreadEntity < Handle
 {
     public QSRBreadEntity()
     {
