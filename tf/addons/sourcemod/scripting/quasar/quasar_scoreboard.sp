@@ -11,10 +11,9 @@
 #include <autoexecconfig>
 
 // General
-QSRStatInfo       gST_scores[MAXPLAYERS + 1];
+QSRStats          gST_stats[MAXPLAYERS + 1];
 QSRChatFormat     gST_chatFormatting;
 QSRGeneralSounds  gST_sounds;
-Database          gH_db = null
 File              gH_logFile = null;
 char              gS_subdomain[32];
 
@@ -36,6 +35,36 @@ ConVar gH_CVR_awardCreditsNoSP  = null;
 ConVar gH_CVR_pointModNoSP      = null;
 ConVar gH_CVR_creditModNoSP     = null;
 ConVar gH_CVR_killstreakModulo  = null;
+
+// Statements
+DBStatementX gH_updateLastLoginStatement                = null;
+DBStatementX gH_updateFirstLoginStatement               = null;
+DBStatementX gH_updatePlaytimeStatement                 = null;
+DBStatementX gH_updateTimeAFKStatement                  = null;
+
+DBStatementX gH_updateMostDamageDoneStatement           = null;
+DBStatementX gH_updateMostDamageTakenStatement          = null;
+DBStatementX gH_updateMostHealingDoneStatement          = null;
+DBStatementX gH_updateHighestKillstreakStatement        = null;
+DBStatementX gH_updateAssistsStatement                  = null;
+DBStatementX gH_updateKillsStatement                    = null;
+DBStatementX gH_updateDeathsStatement                   = null;
+DBStatementX gH_updateSuicidesStatement                 = null;
+DBStatementX gH_updateTeamkillsStatement                = null;
+DBStatementX gH_updateMostPointsEarnedStatement         = null;
+DBStatementX gH_updatePointsStatement                   = null;
+
+DBStatementX gH_updateMostAFKDamageDoneStatement        = null;
+DBStatementX gH_updateMostAFKDamageTakenStatement       = null;
+DBStatementX gH_updateHighestAFKKillstreakStatement     = null;
+DBStatementX gH_updateMostAFKHealingDoneStatement       = null;
+DBStatementX gH_updateAFKAssistsStatement               = null;
+DBStatementX gH_updateAFKKillsStatement                 = null;
+DBStatementX gH_updateAFKDeathsStatement                = null;
+DBStatementX gH_updateAFKTeamkillsStatement             = null;
+DBStatementX gH_updateAFKPointsStatement                = null;
+DBStatementX gH_updateMostAFKPointsEarnedStatement      = null;
+
 
 public Plugin myinfo =
 {
@@ -107,12 +136,12 @@ public void OnPluginEnd()
 
 public void OnClientPostAdminCheck(int client)
 {
-    gST_scores[client].Reset();
+    gST_stats[client].Reset();
 }
 
 public void OnClientDisconnect_Post(int client)
 {
-    gST_scores[client].Reset();
+    gST_stats[client].Reset();
 }
 
 public void OnConfigsExecuted()
@@ -123,11 +152,6 @@ public void OnConfigsExecuted()
 void OnConVarChanged(ConVar convar, const char[] oldValue, const char[] newValue)
 {
 
-}
-
-public void QSR_OnDatabaseConnected(Database& db)
-{
-    gH_db = db;
 }
 
 public void QSR_OnLogFileMade(File& file)
@@ -175,6 +199,189 @@ public void QSR_OnSystemSoundsRetrieved(StringMap sounds)
     }
 }
 
+public void QSR_OnDatabaseConnected()
+{
+    char error[MAX_QUERY_LENGTH];
+
+    gH_updateFirstLoginStatement            = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `first_login` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateLastLoginStatement             = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `last_login` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updatePlaytimeStatement              = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `playtime` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateMostDamageDoneStatement        = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `most_damage_done` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateMostDamageTakenStatement       = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `most_damage_taken` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateMostHealingDoneStatement       = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `most_healing_done` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateHighestKillstreakStatement     = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `highest_killstreak` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateAssistsStatement               = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `assists` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateKillsStatement                 = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `kills` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateDeathsStatement                = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `deaths` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateSuicidesStatement              = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `suicides` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateTeamkillsStatement             = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `teamkills` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updatePointsStatement                = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `points` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateMostPointsEarnedStatement = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `most_points_earned` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    /**
+     *  AFK UPDATE STATEMENTS
+     */
+    gH_updateTimeAFKStatement               = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `afk_time` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateMostAFKDamageDoneStatement     = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `most_afk_damage_done` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateMostAFKDamageTakenStatement    = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `most_afk_damage_taken` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateHighestAFKKillstreakStatement  = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `highest_afk_killstreak` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateMostAFKHealingDoneStatement    = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `most_afk_healing_done` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateAFKAssistsStatement            = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `afk_assists` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateAFKKillsStatement              = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `afk_teamkills` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateAFKDeathsStatement             = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `afk_deaths` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateAFKTeamkillsStatement          = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `afk_teamkills` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateAFKPointsStatement             = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `afk_points` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+
+    gH_updateMostAFKPointsEarnedStatement = QSR_OpenPreparedStatement(
+        error,
+        sizeof(error),
+        "UPDATE %s_stats SET `most_afk_points_earned` = ? WHERE `steam64_id` = ?",
+        gS_subdomain
+    );
+}
+
 public void QSR_OnPointsChanged(int userid, float amtGiven, float oldTotal, float newTotal, bool &notify)
 {
     char s_query[512], s_steam64ID[MAX_AUTHID_LENGTH];
@@ -215,18 +422,18 @@ void Event_OnPlayerHurt(Event event, const char[] name, bool dontBroadcast)
             return;
         }
 
-        gST_scores[i_atkClient].i_damageDone += i_damage;
-        QSR_LogMessage(MODULE_NAME, "Attacker %d Total Damage: %d", i_attacker, gST_scores[i_atkClient].i_damageDone);
+        gST_stats[i_atkClient].i_damageDone += i_damage;
+        QSR_LogMessage(MODULE_NAME, "Attacker %d Total Damage: %d", i_attacker, gST_stats[i_atkClient].i_damageDone);
 
-        if (i_damage > gST_scores[i_atkClient].i_mostDamageDone)
+        if (i_damage > gST_stats[i_atkClient].i_mostDamageDone)
         {
             Call_StartForward(gH_FWD_onNewMostDamageDone);
             Call_PushCell(i_attacker);
-            Call_PushCell(gST_scores[i_atkClient].i_mostDamageDone);
+            Call_PushCell(gST_stats[i_atkClient].i_mostDamageDone);
             Call_PushCell(i_damage);
             Call_Finish();
 
-            gST_scores[i_atkClient].i_mostDamageDone = i_damage;
+            gST_stats[i_atkClient].i_mostDamageDone = i_damage;
         }
     }
 
@@ -238,19 +445,19 @@ void Event_OnPlayerHurt(Event event, const char[] name, bool dontBroadcast)
             return;
         }
 
-        gST_scores[i_vicClient].i_damageTaken += i_damage;
-        QSR_LogMessage(MODULE_NAME, "Victim %d Total Damage: %d", i_attacker, gST_scores[i_vicClient].i_damageTaken);
+        gST_stats[i_vicClient].i_damageTaken += i_damage;
+        QSR_LogMessage(MODULE_NAME, "Victim %d Total Damage: %d", i_attacker, gST_stats[i_vicClient].i_damageTaken);
 
-        if (i_damage > gST_scores[i_vicClient].i_mostDamageTaken)
+        if (i_damage > gST_stats[i_vicClient].i_mostDamageTaken)
         {
 
             Call_StartForward(gH_FWD_onNewMostDamageTaken);
             Call_PushCell(i_victim);
-            Call_PushCell(gST_scores[i_vicClient].i_mostDamageTaken);
+            Call_PushCell(gST_stats[i_vicClient].i_mostDamageTaken);
             Call_PushCell(i_damage);
             Call_Finish();
 
-            gST_scores[i_vicClient].i_mostDamageTaken = i_damage;
+            gST_stats[i_vicClient].i_mostDamageTaken = i_damage;
         }
     }
 }
@@ -270,7 +477,7 @@ void Event_OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
         // We'll handle suicides first.
         if (i_attacker == i_victim)
         {
-            gST_scores[i_atkClient].i_totalSuicides++;
+            gST_stats[i_atkClient].i_totalSuicides++;
             QSR_ResetKillstreak(i_atkClient);
 
             Call_StartForward(gH_FWD_onPlayerSuicide);
@@ -296,8 +503,8 @@ void Event_OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
                 f_pointsOnAssist = gH_CVR_pointsOnAssist.FloatValue,
                 f_pointsOnDeath = gH_CVR_pointsOnDeath.FloatValue;
 
-        gST_scores[i_atkClient].i_totalKills++;
-        gST_scores[i_atkClient].i_currentKillStreak++;
+        gST_stats[i_atkClient].i_totalKills++;
+        gST_stats[i_atkClient].i_currentKillStreak++;
 
         // Now we'll check to see if we're using the afk system
         // And if the victim is afk.
@@ -324,12 +531,12 @@ void QSR_ResetKillstreak(int client)
 {
     Call_StartForward(gH_FWD_onPlayerLostKillstreak);
     Call_PushCell(GetClientUserId(client));
-    Call_PushCell(gST_scores[client].i_currentKillStreak);
-    Call_PushCell(gST_scores[client].f_currentMultiplier);
+    Call_PushCell(gST_stats[client].i_currentKillStreak);
+    Call_PushCell(gST_stats[client].f_currentMultiplier);
     Call_Finish();
 
-    gST_scores[client].i_currentKillStreak = 0;
-    gST_scores[client].f_currentMultiplier = 0.0;
+    gST_stats[client].i_currentKillStreak = 0;
+    gST_stats[client].f_currentMultiplier = 0.0;
 }
 
 // Callback

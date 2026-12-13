@@ -73,7 +73,7 @@
 #define MAX_QUERY_LENGTH 4096
 #define MAX_LINE_SIZE 512
 #define SQL_CHUNK_SPLIT_NUM 10  // The number of chunks to break up a large query
-#define INVALID_TRANSACTION -1
+#define INVALID_ID -1
 
 #define SQL_TABLE_NAME_KEY "table_name"
 #define SQL_COLUMN_NAME_KEY "column_name"
@@ -186,6 +186,7 @@ public __pl_quasarplugin_SetNTVOptional()
     MarkNativeAsOptional("QSR_GetNameFromTable");
     MarkNativeAsOptional("QSR_ResetTransactionArray");
     MarkNativeAsOptional("QSR_ClearTransactionId");
+    MarkNativeAsOptional("QSR_OpenPreparedStatement");
 }
 
 /*---------*\
@@ -248,6 +249,11 @@ native void QSR_LogQuery(const char[] moduleName, SQLQueryCallback callback, any
 native void QSR_SilentLogQuery(const char[] moduleName, SQLQueryCallback callback, any data=0, DBPriority priority=DBPrio_Normal, const char[] query, any ...);
 
 /**
+ *
+ */
+native DBStatementX QSR_OpenPreparedStatement(char[] error, const int maxlen, const char[] preparedStatementQuery, any ...);
+
+/**
  *  Opens a new transaction and assigns it to the first open index
  *
  *  @return     Returns an id between 0 and MAX_TRANSACTION_LIMIT, or -1 if there are no available transactions.
@@ -302,7 +308,7 @@ native bool QSR_ClearTransactionId(int transactionId);
  *  THIS UNLESS YOU KNOW WHAT YOU ARE DOING!!!!
  *
  *  Clears the entire transaction array. All transactions
- *  are closed and replaced with INVALID_TRANSACTION values.
+ *  are closed and replaced with INVALID_ID values.
  *
  *  @noreturn
  */
@@ -368,10 +374,8 @@ native void QSR_GetNameFromTable(const QSRDBTable table, char[] tableName, int m
 
 /**
  *  Fires once the database plugin has connected to the Quasar database.
- *
- *  @param subserver            What subserver tables the server is currently using. ????
  */
-forward void QSR_OnDatabaseConnected(const char[] subserver);
+forward void QSR_OnDatabaseConnected();
 
 /**
  *  Fires once the database version is retrieved.

@@ -17,6 +17,9 @@ QSRPlayer gST_players[MAXPLAYERS + 1];
 
 // Database Stuff
 bool        gB_dbConnected = false;
+DBStatement gH_insertPlayerStatement = null;
+DBStatement gH_updatePlayerStatement = null;
+
 
 // ConVars
 
@@ -122,7 +125,7 @@ public void OnClientDisconnect_Post(int client)
     gST_players[client].Reset();
 }
 
-public void QSR_OnDatabaseConnected(const char[] subserver)
+public void QSR_OnDatabaseConnected()
 {
     gB_dbConnected = true;
 }

@@ -34,6 +34,9 @@ ConVar gH_CVR_maximumDrop = null;
 ConVar gH_CVR_minimumGive = null;
 ConVar gH_CVR_maximumGive = null;
 
+// Database stuff
+DBStatement gH_updateCreditsStatement = null;
+
 // Cookies
 // TODO: create cookies for player settings.
 
@@ -147,9 +150,9 @@ public void OnClientDisconnect_Post(int client)
     gST_donateInfo[client].Reset();
 }
 
-public void QSR_OnDatabaseConnected(Database& db)
+public void QSR_OnDatabaseConnected()
 {
-    gH_db = db;
+
 }
 
 public void QSR_OnLogFileMade(File& file)

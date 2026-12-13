@@ -21,7 +21,7 @@ static char gS_dbVersion[24]; // The version number of our database.
 static QSRDBSetupStep gE_currentSetupStep = DBStep_WaitingForSetup;
 
 static int  gI_maxTransactions;
-static bool gB_allowNewTransactions;
+static bool gB_allowNewTransactions = true;
 static ArrayList gH_transactionArray = null; // Transaction array for external plugins
 
 // Replace PLREPLACE with gS_subserver if you
@@ -109,23 +109,24 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
 {
     RegPluginLibrary("quasar_database");
-    CreateNative("QSR_IsDatabaseConnected",         Native_QSRIsDatabaseConnected);
-    CreateNative("QSR_RefreshDatabase",             Native_QSRRefreshDatabase);
-    CreateNative("QSR_EscapeString",                Native_QSREscapeString);
-    CreateNative("QSR_LogQuery",                    Native_QSRLogQuery);
-    CreateNative("QSR_SilentLogQuery",              Native_QSRSilentLogQuery);
-    CreateNative("QSR_AutoOpenTransaction",         Native_QSRAutoOpenTransaction);
-    CreateNative("QSR_OpenTransaction",             Native_QSROpenTransaction);
-    CreateNative("QSR_ForceCloseTransaction",       Native_QSRForceCloseTransaction);
-    CreateNative("QSR_AreNewTransactionsAllowed",   Native_QSRAreNewTransactionsAllowed);
-    CreateNative("QSR_IsTransactionArrayFull",      Native_QSRIsTransactionArrayFull);
-    CreateNative("QSR_IsTransactionIdAvailable",    Native_QSRIsTransactionIdAvailable);
-    CreateNative("QSR_AddQueryToTransaction",       Native_QSRAddQueryToTransaction);
-    CreateNative("QSR_SendTransaction",             Native_QSRSendTransaction);
-    CreateNative("QSR_GetTableFromName",            Native_QSRGetTableFromName);
-    CreateNative("QSR_GetNameFromTable",            Native_QSRGetNameFromTable);
-    CreateNative("QSR_ResetTransactionArray",       Native_QSRResetTransactionArray);
-    CreateNative("QSR_ClearTransactionId",          Native_QSRClearTransactionId);
+    CreateNative("QSR_IsDatabaseConnected",             Native_QSRIsDatabaseConnected);
+    CreateNative("QSR_RefreshDatabase",                 Native_QSRRefreshDatabase);
+    CreateNative("QSR_EscapeString",                    Native_QSREscapeString);
+    CreateNative("QSR_LogQuery",                        Native_QSRLogQuery);
+    CreateNative("QSR_SilentLogQuery",                  Native_QSRSilentLogQuery);
+    CreateNative("QSR_AutoOpenTransaction",             Native_QSRAutoOpenTransaction);
+    CreateNative("QSR_OpenTransaction",                 Native_QSROpenTransaction);
+    CreateNative("QSR_ForceCloseTransaction",           Native_QSRForceCloseTransaction);
+    CreateNative("QSR_AreNewTransactionsAllowed",       Native_QSRAreNewTransactionsAllowed);
+    CreateNative("QSR_IsTransactionArrayFull",          Native_QSRIsTransactionArrayFull);
+    CreateNative("QSR_IsTransactionIdAvailable",        Native_QSRIsTransactionIdAvailable);
+    CreateNative("QSR_AddQueryToTransaction",           Native_QSRAddQueryToTransaction);
+    CreateNative("QSR_SendTransaction",                 Native_QSRSendTransaction);
+    CreateNative("QSR_GetTableFromName",                Native_QSRGetTableFromName);
+    CreateNative("QSR_GetNameFromTable",                Native_QSRGetNameFromTable);
+    CreateNative("QSR_ResetTransactionArray",           Native_QSRResetTransactionArray);
+    CreateNative("QSR_ClearTransactionId",              Native_QSRClearTransactionId);
+    CreateNative("QSR_OpenPreparedStatement",           Native_QSROpenPreparedStatement);
 }
 
 /*----------*\
@@ -136,10 +137,10 @@ public void OnPluginStart()
 {
     AutoExecConfig_SetFile("plugin.quasar_database");
 
-    gH_CVR_dbConfig             = AutoExecConfig_CreateConVar("sm_quasar_db_profile",           "quasar",           "The default database configuration to use for Quasar", FCVAR_PROTECTED);
-    gH_CVR_subserver            = AutoExecConfig_CreateConVar("sm_quasar_subserver",            "srv0",             "Controls what server subserver the system is running on. [koth1].server.tf The boxed area is a subserver. Used to get and set player statistics across different servers.", FCVAR_NONE);
-    gH_CVR_dbLogTrans           = AutoExecConfig_CreateConVar("sm_quasar_log_transactions",     "0",                "Controls whether we wi ll log all queries in a transaction.", FCVAR_NONE, true, 0.0, true, 1.0);
-    gH_CVR_maxTransactions      = AutoExecConfig_CreateConVar("sm_quasar_max_transactions",     "16",               "The amount of database transactions allowed simultaneously. Transactions are collections of queries that get sent all at once. IF YOU CHANGE THIS MAKE SURE TO RUN `sm_qdb_refresh` AFTER CHECKING ALL TRANSACTIONS ARE DONE WITH `sm_qdb_open_transactions`!");
+    gH_CVR_dbConfig                     = AutoExecConfig_CreateConVar("sm_quasar_db_profile",               "quasar",           "The default database configuration to use for Quasar", FCVAR_PROTECTED);
+    gH_CVR_subserver                    = AutoExecConfig_CreateConVar("sm_quasar_subserver",                "srv0",             "Controls what server subserver the system is running on. [koth1].server.tf The boxed area is a subserver. Used to get and set player statistics across different servers.", FCVAR_NONE);
+    gH_CVR_dbLogTrans                   = AutoExecConfig_CreateConVar("sm_quasar_log_transactions",         "0",                "Controls whether we wi ll log all queries in a transaction.", FCVAR_NONE, true, 0.0, true, 1.0);
+    gH_CVR_maxTransactions              = AutoExecConfig_CreateConVar("sm_quasar_max_transactions",         "32",               "The amount of database transactions allowed simultaneously. Transactions are collections of queries that get sent all at once. IF YOU CHANGE THIS MAKE SURE TO RUN `sm_qdb_refresh` AFTER CHECKING ALL TRANSACTIONS ARE DONE WITH `sm_qdb_open_transactions`!");
 
     AutoExecConfig_ExecuteFile();
     AutoExecConfig_CleanFile();
@@ -148,6 +149,7 @@ public void OnPluginStart()
     gH_FWD_dbVersionRetrieved   = new GlobalForward("QSR_OnDBVersionRetrieved", ET_Ignore, Param_String);
 
     HookConVarChange(gH_CVR_dbLogTrans, OnConVarChanged);
+    HookConVarChange(gH_CVR_maxTransactions, OnConVarChanged);
 
     RegAdminCmd("sm_qdb_refresh", CMD_DB_Refresh, ADMFLAG_UNBAN, "Refresh the connection to the Quasar Database.");
     RegAdminCmd("sm_qdb_drop_tables", CMD_DB_DropAllTables, ADMFLAG_ROOT, "Drops all tables in the Quasar Database without saving data!");
@@ -185,12 +187,15 @@ public void OnConfigsExecuted()
 
 public void OnConVarChanged(ConVar convar, const char[] oldValue, const char[] newValue)
 {
-    if (convar == gH_CVR_dbConfig ||
-        convar == gH_CVR_subserver)
-        QSR_RefreshDatabase();
-
     if (convar == gH_CVR_dbLogTrans)
+    {
         gB_logTransactions = convar.BoolValue;
+    }
+
+    if (convar == gH_CVR_maxTransactions)
+    {
+        gI_maxTransactions = convar.IntValue;
+    }
 }
 
 public void QSR_OnDBVersionRetrieved(const char[] dbVersion)
@@ -343,6 +348,28 @@ void Native_QSRSilentLogQuery(Handle plugin, int numParams)
                 e_dbPrio);
 }
 
+any Native_QSROpenPreparedStatement(Handle plugin, int numParams)
+{
+    char s_query[MAX_QUERY_LENGTH];
+    FormatNativeString(0, 3, 4, MAX_QUERY_LENGTH, .out_string=s_query);
+
+    int i_maxlen = GetNativeCell(2);
+    char[] s_error = new char[i_maxlen+1];
+    DBStatementX h_preparedStatementHandle = view_as<DBStatementX>(SQL_PrepareQuery(gH_db,
+                                                                                    s_query,
+                                                                                    s_error,
+                                                                                    i_maxlen));
+    if (s_error[0]) {
+        QSR_LogMessage(MODULE_NAME,
+                       "ERROR PREPARING QUERY: %s",
+                       s_error);
+        return INVALID_HANDLE;
+    }
+
+    return h_preparedStatementHandle;
+}
+
+
 int Native_QSRAutoOpenTransaction(Handle plugin, int numParams)
 {
     if (!gB_allowNewTransactions) {
@@ -391,7 +418,7 @@ any Native_QSROpenTransaction(Handle plugin, int numParams)
         return false;
     }
 
-    if (gH_transactionArray.Get(i_transactionId) != INVALID_TRANSACTION) {
+    if (gH_transactionArray.Get(i_transactionId) != INVALID_ID) {
         QSR_LogMessage(MODULE_NAME,
                        "ERROR: TRANSACTION ID %d ALREADY EXISTS!\nMAKE SURE YOU CHECK IF THE TRANSACTION IS OPEN WITH QSR_IsTransactionIdAvailable(%d)",
                        i_transactionId,
@@ -421,7 +448,7 @@ any Native_QSRForceCloseTransaction(Handle plugin, int numParams)
         return false;
     }
 
-    if (gH_transactionArray.Get(i_transactionId) == INVALID_TRANSACTION) {
+    if (gH_transactionArray.Get(i_transactionId) == INVALID_ID) {
         QSR_LogMessage(MODULE_NAME,
                        "ERROR: TRANSACTION ID %d DOESN'T EXIST!\nMAKE SURE YOU CHECK IF THE TRANSACTION IS OPEN WITH QSR_IsTransactionIdAvailable(%d)",
                        i_transactionId,
@@ -431,7 +458,7 @@ any Native_QSRForceCloseTransaction(Handle plugin, int numParams)
 
     Transaction h_temp = gH_transactionArray.Get(i_transactionId);
     h_temp.Close();
-    gH_transactionArray.Set(i_transactionId, INVALID_TRANSACTION);
+    gH_transactionArray.Set(i_transactionId, INVALID_ID);
     return true;
 }
 
@@ -442,7 +469,7 @@ any Native_QSRAreNewTransactionsAllowed(Handle plugin, int numParams)
 
 any Native_QSRIsTransactionArrayFull(Handle plugin, int numParams) {
     for (int i; i < gI_maxTransactions; i++)
-        if (gH_transactionArray.Get(i) == INVALID_TRANSACTION)
+        if (gH_transactionArray.Get(i) == INVALID_ID)
             return false;
 
     return true;
@@ -459,7 +486,7 @@ any Native_QSRClearTransactionId(Handle plugin, int numParams) {
         return false;
     }
 
-    if (gH_transactionArray.Get(i_transactionId) == INVALID_TRANSACTION) {
+    if (gH_transactionArray.Get(i_transactionId) == INVALID_ID) {
         QSR_LogMessage(MODULE_NAME,
                        "ERROR: TRANSACTION ID %d IS ALREADY CLEAR!",
                        i_transactionId);
@@ -487,7 +514,7 @@ void Native_QSRResetTransactionArray(Handle plugin, int numParams) {
     if (gH_transactionArray == null) {
         gH_transactionArray = new ArrayList(.startsize=gI_maxTransactions);
         for (int i; i < gI_maxTransactions; i++)
-            gH_transactionArray.Set(i, INVALID_TRANSACTION);
+            gH_transactionArray.Set(i, INVALID_ID);
 
         // We should be good!
         gB_allowNewTransactions = true;
@@ -498,7 +525,7 @@ void Native_QSRResetTransactionArray(Handle plugin, int numParams) {
 
     for (int i; i < gH_transactionArray.Length; i++) {
         any h_temp = gH_transactionArray.Get(i);
-        if (h_temp != INVALID_TRANSACTION)
+        if (h_temp != INVALID_ID)
             view_as<Transaction>(h_temp).Close();
     }
 
@@ -507,7 +534,7 @@ void Native_QSRResetTransactionArray(Handle plugin, int numParams) {
 
     // Fill with defaults
     for (int i; i < gI_maxTransactions; i++)
-        gH_transactionArray.Set(i, INVALID_TRANSACTION);
+        gH_transactionArray.Set(i, INVALID_ID);
 
     // We should be good!
     gB_allowNewTransactions = true;
@@ -517,7 +544,7 @@ void Native_QSRResetTransactionArray(Handle plugin, int numParams) {
 
 any Native_QSRIsTransactionIdAvailable(Handle plugin, int numParams)
 {
-    return (gH_transactionArray.Get(GetNativeCell(1)) == INVALID_TRANSACTION);
+    return (gH_transactionArray.Get(GetNativeCell(1)) == INVALID_ID);
 }
 
 any Native_QSRAddQueryToTransaction(Handle plugin, int numParams)
@@ -538,7 +565,7 @@ any Native_QSRAddQueryToTransaction(Handle plugin, int numParams)
         return false;
     }
 
-    if (gH_transactionArray.Get(i_transactionId) == INVALID_TRANSACTION) {
+    if (gH_transactionArray.Get(i_transactionId) == INVALID_ID) {
         QSR_LogMessage(MODULE_NAME,
                        "ERROR: TRANSACTION ID %d DOESN'T EXIST!\nMAKE SURE YOU CHECK IF THE TRANSACTION IS OPEN WITH QSR_IsTransactionIdAvailable(%d) IF YOU HAVEN'T OPENED IT YOURSELF!",
                        i_transactionId,
@@ -588,7 +615,7 @@ any Native_QSRSendTransaction(Handle plugin, int numParams)
         return false;
     }
 
-    if (gH_transactionArray.Get(i_transactionId) == INVALID_TRANSACTION) {
+    if (gH_transactionArray.Get(i_transactionId) == INVALID_ID) {
         QSR_LogMessage(s_moduleName,
                        "ERROR: TRANSACTION ID %d DOESN'T EXIST!\nMAKE SURE YOU CHECK IF THE TRANSACTION IS OPEN WITH QSR_IsTransactionIdAvailable(%d) IF YOU HAVEN'T OPENED IT YOURSELF!",
                        i_transactionId,
@@ -607,7 +634,7 @@ any Native_QSRSendTransaction(Handle plugin, int numParams)
     h_transactionInfo.WriteCell(h_failureCB);
 
     Transaction h_temp = gH_transactionArray.Get(i_transactionId);
-    gH_transactionArray.Set(i_transactionId, INVALID_TRANSACTION);
+    gH_transactionArray.Set(i_transactionId, INVALID_ID);
     gH_db.Execute(h_temp,
                   SQLTxn_ExternalTransactionSuccess,
                   SQLTxn_ExternalTransactionFailure,
@@ -966,6 +993,7 @@ void Internal_Update_DirectoryToTransaction(const char[] directory, int transact
     h_dir.Close();
 }
 
+/*
 void Internal_DirectoryToTransaction(const char[] directory, int transactionId) {
     char s_tempPath[256];
     char s_finalPath[256];
@@ -1011,8 +1039,9 @@ void Internal_DirectoryToTransaction(const char[] directory, int transactionId) 
     } // End of while loop 2
     h_dir.Close();
 }
+*/
 
-// Has special checks for setup setps
+// Has special checks for setup steps
 void Internal_Setup_SendDBTransaction(SQLTxnSuccess success,
                                       SQLTxnFailure fail,
                                       int transactionId) {
@@ -1383,9 +1412,9 @@ ArrayList Internal_ExtractColumnsFromInsertLine(const char[] insertLine) {
 int Internal_FindLastColumn(const char[] insertLine) {
     // We'll start backwards for effeciency sake.
 
-    for (int i = 0; i < strlen(insertLine); i++)
+    for (int i = strlen(insertLine)-1; i > -1; i--)
         if (insertLine[i] == ')' &&
-            insertLine[--i] != '`')
+            insertLine[++i] != '`')
             return i;
 
     return -1;

@@ -3,6 +3,8 @@
 #endif
 #define _quasar_scoreboard_included
 
+#include <quasar/structs/stats>
+
 public SharedPlugin __pl_quasarscoreboard =
 {
     name="quasar_scoreboard",
@@ -41,11 +43,6 @@ forward void QSR_OnPlayerSuicide(int victim);
 /**
  *
  */
-forward void QSR_OnPlayerAssistedSuicide(int victim, int assister);
-
-/**
- *
- */
 forward void QSR_OnPlayerLostKillStreak(int userid, int killstreak, float multiplier);
 
 /**
@@ -56,14 +53,19 @@ forward void QSR_OnPlayerKillstreakChanged(int userid, int killstreak, float mul
 /**
  *
  */
-forward Action QSR_OnPlayerKilledAFK_Pre(int attacker, int victim, int &creditsOnKill, int &creditsOnAssist, int &creditsOnDeath, float &pointsOnKill, float &pointsOnAssist, float &pointsOnDeath);
+forward Action QSR_OnPlayerKilledAFK_Pre(int attacker, int victim, int assister, int &creditsOnKill, int &creditsOnAssist, int &creditsOnDeath, float &pointsOnKill, float &pointsOnAssist, float &pointsOnDeath);
 
 /**
  *
  */
-forward Action QSR_OnPlayerKilled_Pre(int attacker, int victim);
+forward Action QSR_OnPlayerKilled_Pre(int attacker, int victim, int assister, int &creditsOnKill, int &creditsOnAssist, int &creditsOnDeath, float &pointsOnKill, float &pointsOnAssist, float &pointsOnDeath);
 
 /**
  *
  */
-forward Action QSR_OnPlayerKilled(int attacker, int victim);
+forward Action QSR_OnPlayerKilled(int attacker, int victim, int assister, int creditsOnKill, int creditsOnAssist, int creditsOnDeath, float pointsOnKill, float pointsOnAssist, float pointsOnDeath);
+
+/**
+ *
+ */
+forward Action QSR_OnAFKPlayerKilled(int attacker, int victim, int assister, int creditsOnKill, int creditsOnAssist, int creditsOnDeath, float pointsOnKill, float pointsOnAssist, float pointsOnDeath);
