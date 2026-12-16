@@ -233,7 +233,6 @@ native void QSR_EscapeString(const char[] string, char[] buffer, int maxlen);
  */
 native void QSR_LogQuery(const char[] moduleName, SQLQueryCallback callback, any data=0, DBPriority priority=DBPrio_Normal, const char[] query, any ...);
 
-
 /**
  *  Sends a query to the database and saves it to the log file, without printing it in console.
  *

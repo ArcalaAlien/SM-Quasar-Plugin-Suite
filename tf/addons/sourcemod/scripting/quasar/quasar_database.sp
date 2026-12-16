@@ -264,9 +264,9 @@ void Native_QSRLogQuery(Handle plugin, int numParams)
     char[] s_queryFormatted = new char[i_queryLength+1];
     char[] s_queryEscaped = new char[(i_queryLength*2)+1];
 
-    any data;
-    DBPriority e_dbPrio;
-    Function h_callback;
+    any a_data;
+    DBPriority t_priority;
+    Function f_callback;
 
     GetNativeString(1,
                     s_moduleName,
@@ -276,9 +276,9 @@ void Native_QSRLogQuery(Handle plugin, int numParams)
     char s_time[64];
     FormatTime(s_time, sizeof(s_time), "%D %T", currentTime);
 
-    h_callback = GetNativeFunction(2);
-    data = GetNativeCell(3);
-    e_dbPrio = GetNativeCell(4);
+    f_callback = GetNativeFunction(2);
+    a_data = GetNativeCell(3);
+    t_priority = GetNativeCell(4);
     SetGlobalTransTarget(SERVER);
     FormatNativeString(0,
                        5,
@@ -293,16 +293,16 @@ void Native_QSRLogQuery(Handle plugin, int numParams)
                    s_queryEscaped);
 
     PrivateForward h_sqlCallbackFwd = new PrivateForward(ET_Ignore, Param_Cell, Param_Cell, Param_String, Param_Cell);
-    h_sqlCallbackFwd.AddFunction(plugin, h_callback);
+    h_sqlCallbackFwd.AddFunction(plugin, f_callback);
 
     DataPack h_queryData = new DataPack();
-    h_queryData.WriteCell(data);
+    h_queryData.WriteCell(a_data);
     h_queryData.WriteCell(h_sqlCallbackFwd);
 
     gH_db.Query(SQLCB_ExternalQueryReceived,
                 s_queryEscaped,
                 h_queryData,
-                e_dbPrio);
+                t_priority);
 }
 
 void Native_QSRSilentLogQuery(Handle plugin, int numParams)
@@ -310,8 +310,8 @@ void Native_QSRSilentLogQuery(Handle plugin, int numParams)
     char s_queryFormatted[(MAX_QUERY_LENGTH * 2) + 1],
          s_moduleName[64];
     any _data;
-    DBPriority e_dbPrio;
-    Function h_callback;
+    DBPriority t_priority;
+    Function f_callback;
 
     GetNativeString(1,
                     s_moduleName,
@@ -321,9 +321,9 @@ void Native_QSRSilentLogQuery(Handle plugin, int numParams)
     char s_time[64];
     FormatTime(s_time, sizeof(s_time), "%D %T", currentTime);
 
-    h_callback = GetNativeFunction(2);
+    f_callback = GetNativeFunction(2);
     _data = GetNativeCell(3);
-    e_dbPrio = GetNativeCell(4);
+    t_priority = GetNativeCell(4);
     SetGlobalTransTarget(SERVER);
     FormatNativeString(0,
                        5,
@@ -336,7 +336,7 @@ void Native_QSRSilentLogQuery(Handle plugin, int numParams)
                    s_queryFormatted);
 
     PrivateForward h_sqlCallbackFwd = new PrivateForward(ET_Ignore, Param_Cell, Param_Cell, Param_String, Param_Cell);
-    h_sqlCallbackFwd.AddFunction(plugin, h_callback);
+    h_sqlCallbackFwd.AddFunction(plugin, f_callback);
 
     DataPack h_queryData = new DataPack();
     h_queryData.WriteCell(_data);
@@ -345,7 +345,7 @@ void Native_QSRSilentLogQuery(Handle plugin, int numParams)
     gH_db.Query(SQLCB_ExternalQueryReceived,
                 s_queryFormatted,
                 h_queryData,
-                e_dbPrio);
+                t_priority);
 }
 
 any Native_QSROpenPreparedStatement(Handle plugin, int numParams)
@@ -598,7 +598,7 @@ any Native_QSRSendTransaction(Handle plugin, int numParams)
     Function h_transactionSuccess = GetNativeFunction(3);
     Function h_transactionFailure = GetNativeFunction(4);
     any _transactionData = GetNativeCell(5);
-    DBPriority e_dbPriority = GetNativeCell(6);
+    DBPriority t_priorityrity = GetNativeCell(6);
 
     if (h_transactionSuccess == INVALID_FUNCTION ||
         h_transactionFailure == INVALID_FUNCTION) {
@@ -639,7 +639,7 @@ any Native_QSRSendTransaction(Handle plugin, int numParams)
                   SQLTxn_ExternalTransactionSuccess,
                   SQLTxn_ExternalTransactionFailure,
                   h_transactionInfo,
-                  e_dbPriority);
+                  t_priorityrity);
     return true;
 }
 
@@ -1598,20 +1598,20 @@ void SQLCB_TableQueryError(Database db, DBResultSet results, const char[] error,
 
 void SQLCB_ExternalQueryReceived(Database db, DBResultSet results, const char[] error, DataPack data) {
     any _queryData;
-    PrivateForward h_callback;
+    PrivateForward f_callback;
 
     data.Reset();
     _queryData = data.ReadCell();
-    h_callback = data.ReadCell();
+    f_callback = data.ReadCell();
     data.Close();
 
-    if (h_callback == INVALID_HANDLE) {
+    if (f_callback == INVALID_HANDLE) {
         QSR_ThrowError(MODULE_NAME,
                        "ERROR:\nINVALID SQLQueryCallback FUNCTION! CANNOT PROCESS QUERY!");
         return;
     }
 
-    Call_StartForward(h_callback);
+    Call_StartForward(f_callback);
     Call_PushCell(db);
     Call_PushCell(results);
     Call_PushString(error);
@@ -2349,7 +2349,7 @@ void SQLTxn_SetupQueryFailed(Database db, int transactionId, int numQueries, con
 {
     int i_tableNum;
     char s_failedQuery[3256];
-    QSRDBTable e_tableNumber;
+    QSRDBTable t_tableNumber;
 
     DataPack h_failedQuery = null;
     // Extract the data from the pack
@@ -2358,7 +2358,7 @@ void SQLTxn_SetupQueryFailed(Database db, int transactionId, int numQueries, con
         if (h_failedQuery != null) {
             h_failedQuery.Reset();
             h_failedQuery.ReadString(s_failedQuery, sizeof(s_failedQuery));
-            e_tableNumber = view_as<QSRDBTable>(h_failedQuery.ReadCell());
+            t_tableNumber = view_as<QSRDBTable>(h_failedQuery.ReadCell());
             h_failedQuery.Close();
         }
         else
@@ -2372,7 +2372,7 @@ void SQLTxn_SetupQueryFailed(Database db, int transactionId, int numQueries, con
     }
 
     // Change the enum to an int
-    i_tableNum = view_as<int>(e_tableNumber);
+    i_tableNum = view_as<int>(t_tableNumber);
     QSR_LogMessage(
         MODULE_NAME,
         "\n--------------------\nTRANSACTION (ID%d) FAILED!",
@@ -2401,7 +2401,7 @@ void SQLTxn_Update_FillQueryFailed(Database db, int transactionId, int numQuerie
 {
     int i_tableNum;
     char s_failedQuery[3256];
-    QSRDBTable e_tableNumber;
+    QSRDBTable t_tableNumber;
 
     DataPack h_failedQuery = null;
     // Extract the data from the pack
@@ -2410,7 +2410,7 @@ void SQLTxn_Update_FillQueryFailed(Database db, int transactionId, int numQuerie
         if (h_failedQuery != null) {
             h_failedQuery.Reset();
             h_failedQuery.ReadString(s_failedQuery, sizeof(s_failedQuery));
-            e_tableNumber = view_as<QSRDBTable>(h_failedQuery.ReadCell());
+            t_tableNumber = view_as<QSRDBTable>(h_failedQuery.ReadCell());
             h_failedQuery.Close();
         }
         else
@@ -2453,7 +2453,7 @@ void SQLTxn_Update_FillQueryFailed(Database db, int transactionId, int numQuerie
     }
 
     // Change the enum to an int
-    i_tableNum = view_as<int>(e_tableNumber);
+    i_tableNum = view_as<int>(t_tableNumber);
     QSR_LogMessage(
         MODULE_NAME,
         "\n--------------------\nTRANSACTION (ID%d) FAILED!",

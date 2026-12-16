@@ -38,6 +38,26 @@ forward void QSR_OnNewMostDamageDone(int userid, int oldDamage, int newDamage);
 /**
  *
  */
+forward void QSR_OnNewMostHealingDone(int userid, int oldHealing, int newHealing);
+
+/**
+ *
+ */
+forward void QSR_OnNewMostAFKDamageDone(int userid, int oldDamage, int newDamage);
+
+/**
+ *
+ */
+forward void QSR_OnNewMostAFKDamageTaken(int userid, int oldDamage, int newDamage);
+
+/**
+ *
+ */
+forward void QSR_OnNewMostAFKHealingDone(int userid, int oldHealing, int newHealing);
+
+/**
+ *
+ */
 forward void QSR_OnPlayerSuicide(int victim);
 
 /**
@@ -49,6 +69,17 @@ forward void QSR_OnPlayerLostKillStreak(int userid, int killstreak, float multip
  *
  */
 forward void QSR_OnPlayerKillstreakChanged(int userid, int killstreak, float multiplier);
+
+/**
+ *
+ */
+forward void QSR_OnPointsChanged(int userid, float amtGiven, float oldTotal, float newTotal, bool &notify);
+
+/**
+ *
+ */
+forward void QSR_OnAFKPointsChanged(int userid, float amtGiven, float oldTotal, float newTotal, bool &notify);
+
 
 /**
  *

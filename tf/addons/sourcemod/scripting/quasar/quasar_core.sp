@@ -228,14 +228,6 @@ public void OnConfigsExecuted()
     h_soundMap.Close();
 }
 
-public void OnMapStart()
-{
-    QSR_LogMessage(
-        MODULE_NAME,
-        "COCKHOLE"
-    );
-}
-
 /*
     GENERAL
     FUNCTIONS
@@ -356,10 +348,10 @@ void Native_QSRPrintCenterTextAllEx(Handle plugin, int numParams)
 void Native_QSRLogMessage(Handle plugin, int numParams)
 {
     char s_nModule[32],
-         f_msg[1024], 
-         line[1024], 
+         f_msg[1024],
+         line[1024],
          s_time[24];
-    
+
     GetNativeString(1, s_nModule, sizeof(s_nModule));
     SetGlobalTransTarget(LANG_SERVER);
     FormatNativeString(
@@ -378,10 +370,10 @@ void Native_QSRLogMessage(Handle plugin, int numParams)
 void Native_QSRSilentLog(Handle plugin, int numParams)
 {
     char s_nModule[32],
-         f_msg[1025], 
-         line[512], 
+         f_msg[1025],
+         line[512],
          s_time[24];
-    
+
     GetNativeString(1, s_nModule, sizeof(s_nModule));
     SetGlobalTransTarget(LANG_SERVER);
     FormatNativeString(
@@ -399,10 +391,10 @@ void Native_QSRSilentLog(Handle plugin, int numParams)
 void Native_QSRSilentLogLarge(Handle plugin, int numParams)
 {
     char s_nModule[32],
-         f_msg[3073], 
-         line[3073], 
+         f_msg[3073],
+         line[3073],
          s_time[24];
-    
+
     GetNativeString(1, s_nModule, sizeof(s_nModule));
     SetGlobalTransTarget(LANG_SERVER);
     FormatNativeString(
@@ -420,10 +412,10 @@ void Native_QSRSilentLogLarge(Handle plugin, int numParams)
 void Native_QSRThrowError(Handle plugin, int numParams)
 {
     char s_nModule[32],
-         f_msg[1024], 
-         line[1024], 
+         f_msg[1024],
+         line[1024],
          s_time[24];
-    
+
     GetNativeString(1, s_nModule, sizeof(s_nModule));
     SetGlobalTransTarget(LANG_SERVER);
     FormatNativeString(

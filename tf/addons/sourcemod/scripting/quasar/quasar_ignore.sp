@@ -10,11 +10,13 @@
 #include <chat-processor>
 
 // Core Variables
-Database        gH_db = null;
 char            gS_subdomain[64];
 File            gH_logFile = null;
 bool            gB_late = false;
 QSRChatFormat   gST_chatFormatStrings;
+
+// Database stuff
+DBStatementX gH_DBS_
 
 // ConVars
 ConVar gH_CVR_allowIgnoreAdmin = null;
@@ -71,55 +73,73 @@ public void OnPluginStart()
     RegConsoleCmd(
         "sm_ignore",
         USR_IgnoreUser,
-        "Use this to ignore a player's voice or text chat.");
+        "Use this to ignore a player's voice or text chat."
+    );
 
     RegConsoleCmd(
         "sm_i",
         USR_IgnoreUser,
-        "Alias for sm_ignore");
+        "Alias for sm_ignore"
+    );
 
     RegConsoleCmd(
         "sm_ig",
         USR_IgnoreUser,
-        "Alias for sm_ignore");
+        "Alias for sm_ignore"
+    );
 
     RegConsoleCmd(
         "sm_ignoreall",
         USR_IgnoreAll,
-        "Use this to ignore all voice or text chat.");
+        "Use this to ignore all voice or text chat."
+    );
 
     RegConsoleCmd(
         "sm_iga",
         USR_IgnoreAll,
-        "Alias for sm_ignoreall");
+        "Alias for sm_ignoreall"
+    );
 
     RegConsoleCmd(
         "sm_ia",
         USR_IgnoreAll,
-        "Alias for sm_ignoreall");
+        "Alias for sm_ignoreall"
+    );
 
     RegAdminCmd(
         "sm_forceignore",
         ADM_ForceIgnore,
         ADMFLAG_GENERIC,
-        "Force a user to ignore another user's voice or text chat");
+        "Force a user to ignore another user's voice or text chat"
+    );
 
     RegAdminCmd(
         "sm_fig",
         ADM_ForceIgnore,
         ADMFLAG_GENERIC,
-        "Alias for sm_forceignore");
+        "Alias for sm_forceignore"
+    );
 
     RegAdminCmd(
         "sm_fi",
         ADM_ForceIgnore,
         ADMFLAG_GENERIC,
-        "Alias for sm_forceignore");
+        "Alias for sm_forceignore"
+    );
 
     LoadTranslations("core.phrases");
     LoadTranslations("common.phrases");
     LoadTranslations("quasar_core.phrases");
     LoadTranslations("quasar_ignore.phrases");
+}
+
+public void QSR_OnDatabaseConnected()
+{
+     FormatEx(s_query, sizeof(s_query), "INSERT INTO `srv_%s_playersignore`\
+                                        VALUES ('%s', '%s', '%d') ON DUPLICATE KEY UPDATE",
+                                        gS_subdomain, s_clientAuth, s_targetAuth, gI_ignoreArray[client][target]);
+
+
 }
 
 public void OnClientPostAdminCheck(int client)
@@ -159,11 +179,6 @@ public void OnClientDisconnect_Post(int client)
 {
     for (int i = 1; i < MaxClients; i++)
         gI_ignoreArray[client][i] = IGNORE_FLAGS_NONE;
-}
-
-public void QSR_OnDatabaseConnected(Database& db)
-{
-    gH_db = db;
 }
 
 public void QSR_OnLogFileMade(File& file)

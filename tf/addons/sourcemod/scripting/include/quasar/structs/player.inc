@@ -17,7 +17,7 @@ enum struct QSRPlayer
     Handle  h_pollAuthTimer;
 
     void Reset()
-    {        
+    {
         this.i_userid               = -1;
         this.i_credits              = 0;
         this.i_loginAttempts        = 0;
@@ -32,10 +32,10 @@ enum struct QSRPlayer
         this.s_steam64ID            = EMPTY_STRING;
         this.s_name                 = EMPTY_STRING;
 
-        if (this.h_pollAuthTimer != null)  
-        { 
+        if (this.h_pollAuthTimer != null)
+        {
             KillTimer(this.h_pollAuthTimer);
-            this.h_pollAuthTimer = null; 
+            this.h_pollAuthTimer = null;
         }
     }
 }

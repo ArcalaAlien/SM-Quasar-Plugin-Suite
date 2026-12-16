@@ -15,7 +15,6 @@ QSRGeneralSounds gST_sounds;
 QSRBankOptions   gST_bankOptions;
 QSRCreditPickup  gST_pickup[MAXPLAYERS + 1];
 QSRDonateInfo    gST_donateInfo[MAXPLAYERS + 1];
-Database         gH_db      = null;
 File             gH_logFile = null;
 
 // Convars
@@ -35,7 +34,7 @@ ConVar gH_CVR_minimumGive = null;
 ConVar gH_CVR_maximumGive = null;
 
 // Database stuff
-DBStatement gH_updateCreditsStatement = null;
+DBStatementX gH_DBS_updateCreditsStatement = null;
 
 // Cookies
 // TODO: create cookies for player settings.
@@ -152,7 +151,14 @@ public void OnClientDisconnect_Post(int client)
 
 public void QSR_OnDatabaseConnected()
 {
-
+    char s_error[MAX_QUERY_LENGTH];
+    gH_DBS_updateCreditsStatement = QSR_OpenPreparedStatement(
+        s_error,
+        sizeof(s_error),
+        "UPDATE `quasar`.`players` \
+        SET `credits`=`credits`+'?' \
+        WHERE `steam64_id`='?'"
+    );
 }
 
 public void QSR_OnLogFileMade(File& file)

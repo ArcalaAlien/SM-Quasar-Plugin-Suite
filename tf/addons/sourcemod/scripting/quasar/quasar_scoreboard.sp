@@ -37,33 +37,33 @@ ConVar gH_CVR_creditModNoSP     = null;
 ConVar gH_CVR_killstreakModulo  = null;
 
 // Statements
-DBStatementX gH_updateLastLoginStatement                = null;
-DBStatementX gH_updateFirstLoginStatement               = null;
-DBStatementX gH_updatePlaytimeStatement                 = null;
-DBStatementX gH_updateTimeAFKStatement                  = null;
+DBStatementX gH_DBS_updateLastLoginStatement                = null;
+DBStatementX gH_DBS_updateFirstLoginStatement               = null;
+DBStatementX gH_DBS_updatePlaytimeStatement                 = null;
+DBStatementX gH_DBS_updateTimeAFKStatement                  = null;
 
-DBStatementX gH_updateMostDamageDoneStatement           = null;
-DBStatementX gH_updateMostDamageTakenStatement          = null;
-DBStatementX gH_updateMostHealingDoneStatement          = null;
-DBStatementX gH_updateHighestKillstreakStatement        = null;
-DBStatementX gH_updateAssistsStatement                  = null;
-DBStatementX gH_updateKillsStatement                    = null;
-DBStatementX gH_updateDeathsStatement                   = null;
-DBStatementX gH_updateSuicidesStatement                 = null;
-DBStatementX gH_updateTeamkillsStatement                = null;
-DBStatementX gH_updateMostPointsEarnedStatement         = null;
-DBStatementX gH_updatePointsStatement                   = null;
+DBStatementX gH_DBS_updateMostDamageDoneStatement           = null;
+DBStatementX gH_DBS_updateMostDamageTakenStatement          = null;
+DBStatementX gH_DBS_updateMostHealingDoneStatement          = null;
+DBStatementX gH_DBS_updateHighestKillstreakStatement        = null;
+DBStatementX gH_DBS_updateAssistsStatement                  = null;
+DBStatementX gH_DBS_updateKillsStatement                    = null;
+DBStatementX gH_DBS_updateDeathsStatement                   = null;
+DBStatementX gH_DBS_updateSuicidesStatement                 = null;
+DBStatementX gH_DBS_updateTeamkillsStatement                = null;
+DBStatementX gH_DBS_updateMostPointsEarnedStatement         = null;
+DBStatementX gH_DBS_updatePointsStatement                   = null;
 
-DBStatementX gH_updateMostAFKDamageDoneStatement        = null;
-DBStatementX gH_updateMostAFKDamageTakenStatement       = null;
-DBStatementX gH_updateHighestAFKKillstreakStatement     = null;
-DBStatementX gH_updateMostAFKHealingDoneStatement       = null;
-DBStatementX gH_updateAFKAssistsStatement               = null;
-DBStatementX gH_updateAFKKillsStatement                 = null;
-DBStatementX gH_updateAFKDeathsStatement                = null;
-DBStatementX gH_updateAFKTeamkillsStatement             = null;
-DBStatementX gH_updateAFKPointsStatement                = null;
-DBStatementX gH_updateMostAFKPointsEarnedStatement      = null;
+DBStatementX gH_DBS_updateMostAFKDamageDoneStatement        = null;
+DBStatementX gH_DBS_updateMostAFKDamageTakenStatement       = null;
+DBStatementX gH_DBS_updateHighestAFKKillstreakStatement     = null;
+DBStatementX gH_DBS_updateMostAFKHealingDoneStatement       = null;
+DBStatementX gH_DBS_updateAFKAssistsStatement               = null;
+DBStatementX gH_DBS_updateAFKKillsStatement                 = null;
+DBStatementX gH_DBS_updateAFKDeathsStatement                = null;
+DBStatementX gH_DBS_updateAFKTeamkillsStatement             = null;
+DBStatementX gH_DBS_updateAFKPointsStatement                = null;
+DBStatementX gH_DBS_updateMostAFKPointsEarnedStatement      = null;
 
 
 public Plugin myinfo =
@@ -203,98 +203,98 @@ public void QSR_OnDatabaseConnected()
 {
     char error[MAX_QUERY_LENGTH];
 
-    gH_updateFirstLoginStatement            = QSR_OpenPreparedStatement(
+    gH_DBS_updateFirstLoginStatement            = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `first_login` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateLastLoginStatement             = QSR_OpenPreparedStatement(
+    gH_DBS_updateLastLoginStatement             = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `last_login` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updatePlaytimeStatement              = QSR_OpenPreparedStatement(
+    gH_DBS_updatePlaytimeStatement              = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `playtime` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateMostDamageDoneStatement        = QSR_OpenPreparedStatement(
+    gH_DBS_updateMostDamageDoneStatement        = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `most_damage_done` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateMostDamageTakenStatement       = QSR_OpenPreparedStatement(
+    gH_DBS_updateMostDamageTakenStatement       = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `most_damage_taken` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateMostHealingDoneStatement       = QSR_OpenPreparedStatement(
+    gH_DBS_updateMostHealingDoneStatement       = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `most_healing_done` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateHighestKillstreakStatement     = QSR_OpenPreparedStatement(
+    gH_DBS_updateHighestKillstreakStatement     = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `highest_killstreak` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateAssistsStatement               = QSR_OpenPreparedStatement(
+    gH_DBS_updateAssistsStatement               = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `assists` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateKillsStatement                 = QSR_OpenPreparedStatement(
+    gH_DBS_updateKillsStatement                 = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `kills` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateDeathsStatement                = QSR_OpenPreparedStatement(
+    gH_DBS_updateDeathsStatement                = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `deaths` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateSuicidesStatement              = QSR_OpenPreparedStatement(
+    gH_DBS_updateSuicidesStatement              = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `suicides` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateTeamkillsStatement             = QSR_OpenPreparedStatement(
+    gH_DBS_updateTeamkillsStatement             = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `teamkills` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updatePointsStatement                = QSR_OpenPreparedStatement(
+    gH_DBS_updatePointsStatement                = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `points` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateMostPointsEarnedStatement = QSR_OpenPreparedStatement(
+    gH_DBS_updateMostPointsEarnedStatement = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `most_points_earned` = ? WHERE `steam64_id` = ?",
@@ -304,77 +304,77 @@ public void QSR_OnDatabaseConnected()
     /**
      *  AFK UPDATE STATEMENTS
      */
-    gH_updateTimeAFKStatement               = QSR_OpenPreparedStatement(
+    gH_DBS_updateTimeAFKStatement               = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `afk_time` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateMostAFKDamageDoneStatement     = QSR_OpenPreparedStatement(
+    gH_DBS_updateMostAFKDamageDoneStatement     = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `most_afk_damage_done` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateMostAFKDamageTakenStatement    = QSR_OpenPreparedStatement(
+    gH_DBS_updateMostAFKDamageTakenStatement    = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `most_afk_damage_taken` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateHighestAFKKillstreakStatement  = QSR_OpenPreparedStatement(
+    gH_DBS_updateHighestAFKKillstreakStatement  = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `highest_afk_killstreak` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateMostAFKHealingDoneStatement    = QSR_OpenPreparedStatement(
+    gH_DBS_updateMostAFKHealingDoneStatement    = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `most_afk_healing_done` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateAFKAssistsStatement            = QSR_OpenPreparedStatement(
+    gH_DBS_updateAFKAssistsStatement            = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `afk_assists` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateAFKKillsStatement              = QSR_OpenPreparedStatement(
+    gH_DBS_updateAFKKillsStatement              = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `afk_teamkills` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateAFKDeathsStatement             = QSR_OpenPreparedStatement(
+    gH_DBS_updateAFKDeathsStatement             = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `afk_deaths` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateAFKTeamkillsStatement          = QSR_OpenPreparedStatement(
+    gH_DBS_updateAFKTeamkillsStatement          = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `afk_teamkills` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateAFKPointsStatement             = QSR_OpenPreparedStatement(
+    gH_DBS_updateAFKPointsStatement             = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `afk_points` = ? WHERE `steam64_id` = ?",
         gS_subdomain
     );
 
-    gH_updateMostAFKPointsEarnedStatement = QSR_OpenPreparedStatement(
+    gH_DBS_updateMostAFKPointsEarnedStatement = QSR_OpenPreparedStatement(
         error,
         sizeof(error),
         "UPDATE %s_stats SET `most_afk_points_earned` = ? WHERE `steam64_id` = ?",
@@ -384,24 +384,53 @@ public void QSR_OnDatabaseConnected()
 
 public void QSR_OnPointsChanged(int userid, float amtGiven, float oldTotal, float newTotal, bool &notify)
 {
-    char s_query[512], s_steam64ID[MAX_AUTHID_LENGTH];
-    GetClientAuthId(GetClientOfUserId(userid), AuthId_SteamID64, s_steam64ID, sizeof(s_steam64ID));
+    char s_steam64ID[MAX_AUTHID_LENGTH];
+    QSR_GetAuthId(userid, AuthId_SteamID64, s_steam64ID, sizeof(s_steam64ID));
 
-    FormatEx(s_query, sizeof(s_query), "\
-    UPDATE `srv_%s_players` \
-    SET `points`=`%.2f` \
-    WHERE `steam64_id`='%s'", gS_subdomain, newTotal, s_steam64ID);
-    QSR_LogQuery(gH_logFile, gH_db, s_query, SQLCB_DefaultCallback);
+    gH_DBS_updatePointsStatement.BindFloat(newTotal);
+    gH_DBS_updatePointsStatement.BindString(s_steam64ID);
+    gH_DBS_updatePointsStatement.Execute();
 }
 
+public void QSR_OnAFKPointsChanged(int userid, float amtGiven, float oldTotal, float newTotal, bool &notify)
+{
+    char s_steam64ID[MAX_AUTHID_LENGTH];
+    QSR_GetAuthId(userid, AuthId_SteamID64, s_steam64ID, sizeof(s_steam64ID));
+
+    gH_DBS_updateAFKPointsStatement.BindFloat(newTotal);
+    gH_DBS_updateAFKPointsStatement.BindString(s_steam64ID);
+    gH_DBS_updateAFKPointsStatement.Execute();
+}
+
+// TODO: Set these to translation strings
 public void QSR_OnNewMostDamageDone(int userid, int oldDamage, int newDamage)
 {
-    QSR_PrintToChat(userid, "%sYou've done more damage than you have previously! Old: %d New: %d", gST_chatFormatting.s_infoColor, oldDamage, newDamage);
+    QSR_PrintToChat(userid, "%sYou've done more damage this round than you have previously! Old: %d New: %d", gST_chatFormatting.s_infoColor, oldDamage, newDamage);
 }
 
 public void QSR_OnNewMostDamageTaken(int userid, int oldDamage, int newDamage)
 {
-    QSR_PrintToChat(userid, "%sYou've taken more damage than you have previously! Old: %d New: %d", gST_chatFormatting.s_infoColor, oldDamage, newDamage);
+    QSR_PrintToChat(userid, "%sYou've taken more damage this round than you have previously! Old: %d New: %d", gST_chatFormatting.s_infoColor, oldDamage, newDamage);
+}
+
+public void QSR_OnNewMostHealingDone(int userid, int oldHealing, int newHealing)
+{
+    QSR_PrintToChat(userid, "%sYou've done more healing this round than you have previously! Old: %d New: %d", gST_chatFormatting.s_infoColor, oldHealing, newHealing);
+}
+
+public void QSR_OnNewMostAFKDamageDone(int userid, int oldDamage, int newDamage)
+{
+    QSR_PrintToChat(userid, "%sYou've done more damage this round to AFK Players than you have previously! Old: %d New: %d", gST_chatFormatting.s_infoColor, oldDamage, newDamage);
+}
+
+public void QSR_OnNewMostAFKDamageTaken(int userid, int oldDamage, int newDamage)
+{
+    QSR_PrintToChat(userid, "%sYou've taken more damage this round while AFK than you have previously! Old: %d New: %d", gST_chatFormatting.s_infoColor, oldDamage, newDamage);
+}
+
+public void QSR_OnNewMostAFKHealingDone(int userid, int oldHealing, int newHealing)
+{
+    QSR_PrintToChat(userid, "%sYou've done more healing to AFK players this round than you have previously! Old: %d New: %d", gST_chatFormatting.s_infoColor, oldHealing, newHealing);
 }
 
 void Event_OnPlayerHurt(Event event, const char[] name, bool dontBroadcast)

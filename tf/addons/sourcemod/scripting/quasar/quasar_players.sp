@@ -15,12 +15,6 @@ QSRChatFormat gST_chatFormatStrings;
 QSRGeneralSounds gST_sounds;
 QSRPlayer gST_players[MAXPLAYERS + 1];
 
-// Database Stuff
-bool        gB_dbConnected = false;
-DBStatement gH_insertPlayerStatement = null;
-DBStatement gH_updatePlayerStatement = null;
-
-
 // ConVars
 
 // Forwards
@@ -74,7 +68,7 @@ public void OnPluginStart()
 
 public void OnClientPostAdminCheck(int client)
 {
-    if (QSR_IsValidClient(client) && gB_dbConnected)
+    if (QSR_IsValidClient(client))
     {
         gST_players[client].Reset();
 
@@ -125,10 +119,12 @@ public void OnClientDisconnect_Post(int client)
     gST_players[client].Reset();
 }
 
+/*
 public void QSR_OnDatabaseConnected()
 {
-    gB_dbConnected = true;
+
 }
+*/
 
 public void QSR_OnSystemFormattingRetrieved(StringMap formatting)
 {
@@ -363,17 +359,18 @@ any Native_QSRIsTFPlayerAlive(Handle plugin, int numParams)
 }
 
 // General Functions
-void Internal_SendClientLoginInfo(int client, const char[] steam2_id, const char[] steam3_id, const char[] steam64_id, const char[] s_name)
+void Internal_SendClientLoginInfo(int client, const char[] steam2_id, const char[] steam3_id, const char[] steam64_id, const char[] name)
 {
-    int i_nameEscSize = (strlen(s_name)*2)+1;
+    int i_nameEscSize = (strlen(name)*2)+1;
     char[] s_nameEscaped = new char[i_nameEscSize];
-    QSR_EscapeString(s_name, s_nameEscaped, i_nameEscSize);
+    QSR_EscapeString(name, s_nameEscaped, i_nameEscSize);
+
 
     QSR_LogQuery(MODULE_NAME,
                  SQLCB_SentLoginInfo,
                  client,
                  DBPrio_High,
-                "INSERT INTO `quasar`.`players` "...
+                "INSERT INTO quasar.players "...
                 "(steam2_id, steam3_id, steam64_id, player_name) "...
                 "VALUES ('%s', '%s', '%s', '%s')\n"...
                 "ON DUPLICATE KEY UPDATE\n"...
@@ -381,6 +378,27 @@ void Internal_SendClientLoginInfo(int client, const char[] steam2_id, const char
                 "\t`steam3_id` = VALUES(`steam3_id`),\n"...
                 "\t`steam64_id` = VALUES(`steam64_id`),\n"...
                 "\t`player_name` = VALUES(`player_name`);\n",
+                steam2_id,
+                steam3_id,
+                steam64_id,
+                s_nameEscaped);
+}
+
+void Internal_UpdateClientLoginInfo(int client, const char[] steam2_id, const char[] steam3_id, const char[] steam64_id, const char[] name)
+{
+    int i_nameEscSize = (strlen(name)*2)+1;
+    char[] s_nameEscaped = new char[i_nameEscSize];
+    QSR_EscapeString(name, s_nameEscaped, i_nameEscSize);
+
+    QSR_LogQuery(MODULE_NAME,
+                 SQLCB_SentLoginInfo,
+                 client,
+                 DBPrio_High,
+                "UPDATE quasar.players "...
+                "SET `steam2_id` = '%s' "...
+                "SET `steam3_id` = '%s' "...
+                "SET `steam64_id` = '%s'"...
+                "SET `player_name` = '%s'",
                 steam2_id,
                 steam3_id,
                 steam64_id,
@@ -420,7 +438,7 @@ void Event_OnNameChange(Event event, const char[] s_name, bool dontBroadcast)
                  SQLCB_DefaultCallback,
                  _,
                  DBPrio_High,
-                "UPDATE `quasar`.`players` \
+                "UPDATE quasar.players \
                 SET `player_name`='%s' \
                 WHERE steam64_id='%s'",
                 s_escapedName,
@@ -530,7 +548,7 @@ void Timer_PopulatePlayerInfo(Handle timer, int client)
                         client,
                         DBPrio_High,
                         "SELECT player_name, steam2_id, steam3_id, steam64_id, credits\n"...
-                        "FROM `quasar`.`players`\n"...
+                        "FROM quasar.players\n"...
                         "WHERE `steam64_id`='%s'",
                         gST_players[client].s_steam64ID);
     }

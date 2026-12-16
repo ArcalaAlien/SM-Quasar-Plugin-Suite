@@ -54,56 +54,72 @@ public void QSR_OnDatabaseConnected(Database& db)
     gB_dbConnected = true;
 
     char s_error[256];
-    gH_DBS_getPlayerSounds = view_as<DBStatementX>(SQL_PrepareQuery(gH_db, "\
-    SELECT * \
-    FROM `[Player Sounds]` \
-    WHERE steam_id = ?", s_error, sizeof(s_error)));
+    gH_DBS_getPlayerSounds = QSR_OpenPreparedStatement(
+        s_error,
+        sizeof(s_error),"\
+        SELECT * \
+        FROM `[Player Sounds]` \
+        WHERE steam_id = ?"
+    );
     if (s_error[0])
     {
         QSR_LogMessage(MODULE_NAME,  s_error);
         s_error = EMPTY_STRING;
     }
 
-    gH_DBS_getPlayerTrails = view_as<DBStatementX>(SQL_PrepareQuery(gH_db, "\
-    SELECT * \
-    FROM `[Player Trails]` \
-    WHERE steam_id = ?", s_error, sizeof(s_error)));
+    gH_DBS_getPlayerTrails = QSR_OpenPreparedStatement(
+        s_error,
+        sizeof(s_error),"\
+        SELECT * \
+        FROM `[Player Trails]` \
+        WHERE steam_id = ?"
+    );
     if (s_error[0])
     {
         QSR_LogMessage(MODULE_NAME,  s_error);
         s_error = EMPTY_STRING;
     }
 
-    gH_DBS_getPlayerTags = view_as<DBStatementX>(SQL_PrepareQuery(gH_db, "\
-    SELECT * \
-    FROM `[Player Tags]` \
-    WHERE steam_id = ?", s_error, sizeof(s_error)));
+    gH_DBS_getPlayerTags = QSR_OpenPreparedStatement(
+        s_error,
+        sizeof(s_error),"\
+        SELECT * \
+        FROM `[Player Tags]` \
+        WHERE steam_id = ?"
+    );
     if (s_error[0])
     {
         QSR_LogMessage(MODULE_NAME,  s_error);
         s_error = EMPTY_STRING;
     }
 
-    gH_DBS_getPlayerUpgrades = view_as<DBStatementX>(SQL_PrepareQuery(gH_db, "\
-    SELECT * \
-    FROM `[Player Upgrades]` \
-    WHERE steam_id = ?", s_error, sizeof(s_error)));
+    gH_DBS_getPlayerUpgrades = QSR_OpenPreparedStatement(
+        s_error,
+        sizeof(s_error),
+        "SELECT * \
+        FROM `[Player Upgrades]` \
+        WHERE steam_id = ?", s_error, sizeof(s_error)
+    );
+
     if (s_error[0])
     {
         QSR_LogMessage(MODULE_NAME,  s_error);
         s_error = EMPTY_STRING;
     }
 
-    gH_DBS_getPlayerInventory = view_as<DBStatementX>(SQL_PrepareQuery(gH_db, "\
-    SELECT  item_id, \
-            upgrade_name, trail_name, sound_name, tag_name \
-            upgrade_price, trail_price, sound_price, tag_price \
-            upgrade_description, \
-            trail_vtf, trail_vmt \
-            sound_filepath, sound_cooldown \
-            tag_color, tag_display \
-    FROM `[Player Inventory]` \
-    WHERE steam_id = ?", s_error, sizeof(s_error)));
+    gH_DBS_getPlayerInventory = QSR_OpenPreparedStatement(
+        s_error,
+        sizeof(s_error),"\
+        SELECT  item_id, \
+                upgrade_name, trail_name, sound_name, tag_name \
+                upgrade_price, trail_price, sound_price, tag_price \
+                upgrade_description, \
+                trail_vtf, trail_vmt \
+                sound_filepath, sound_cooldown \
+                tag_color, tag_display \
+        FROM `[Player Inventory]` \
+        WHERE steam_id = ?"
+    );
     if (s_error[0])
     {
         QSR_LogMessage(MODULE_NAME,  s_error);
